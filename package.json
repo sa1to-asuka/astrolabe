@@ -1,0 +1,40 @@
+{
+  "name": "astrolabe",
+  "private": true,
+  "version": "0.6.2",
+  "type": "module",
+  "license": "GPL-3.0-or-later",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "check": "svelte-check --tsconfig ./tsconfig.json",
+    "tauri": "tauri",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@lucide/svelte": "^1.91.0",
+    "@tauri-apps/api": "^2.9.0",
+    "@tauri-apps/plugin-dialog": "^2.4.0",
+    "astronomy-engine": "^2.1.19",
+    "bits-ui": "^2.24.1",
+    "clsx": "^2.1.1",
+    "motion": "^12.23.0",
+    "svelte": "^5.43.0",
+    "tailwind-merge": "^3.3.1",
+    "tailwind-variants": "^3.3.1"
+  },
+  "devDependencies": {
+    "@internationalized/date": "^3.12.4",
+    "@playwright/test": "^1.66.0",
+    "@sveltejs/vite-plugin-svelte": "^6.2.1",
+    "@tailwindcss/vite": "^4.1.0",
+    "@tauri-apps/cli": "^2.9.0",
+    "@types/node": "^22.0.0",
+    "svelte-check": "^4.3.0",
+    "tailwindcss": "^4.1.0",
+    "typescript": "~5.9.3",
+    "vite": "^7.1.0",
+    "vitest": "^3.2.0"
+  }
+}

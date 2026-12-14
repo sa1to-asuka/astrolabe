@@ -1,0 +1,776 @@
+.example-note {
+  position: absolute;
+  top: 18px;
+  left: 22px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 9px;
+  background: #111b23cc;
+  color: #9eb6c6;
+  padding: 6px 9px;
+  border: 1px solid #ffffff12;
+  border-radius: 4px;
+}
+
+.original-badge {
+  position: absolute;
+  left: 50%;
+  top: 20px;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  background: #101820cc;
+  border-radius: 5px;
+  font-size: 10px;
+}
+
+.drop-overlay {
+  position: absolute;
+  inset: 15px;
+  border: 1px dashed #b4d9e7;
+  background: #142936ee;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 17px;
+  border-radius: 9px;
+  color: #bad5e4;
+}
+
+.solving-card {
+  position: absolute;
+  bottom: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #17242ef5;
+  border: 1px solid #779bae40;
+  border-radius: 9px;
+  padding: 16px 18px;
+  min-width: 310px;
+  box-shadow: 0 10px 40px #0007;
+}
+
+.solving-card>svg {
+  color: #a4c5d7;
+}
+
+.solving-card>div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+
+.solving-card strong {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.solving-card span {
+  font-size: 9px;
+  color: #6c8a9d;
+}
+
+.spin {
+  animation: spin 1.4s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.error-toast,.toast {
+  position: fixed;
+  z-index: 50;
+  bottom: 45px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 13px 17px;
+  border: 1px solid #c78e7844;
+  background: #30241ff5;
+  border-radius: 8px;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  font-size: 12px;
+  max-width: 650px;
+  line-height: 1.7;
+  box-shadow: 0 8px 40px #0008;
+}
+
+.error-toast button {
+  display: flex;
+  color: #ba9387;
+}
+
+.toast {
+  border-color: #81af9b44;
+  background: #1d3029f5;
+  color: #b8d8c8;
+}
+
+.modal-backdrop {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  background: #050a10bb;
+  backdrop-filter: blur(5px);
+  display: grid;
+  place-items: center;
+}
+
+.settings-modal {
+  width: 480px;
+  max-width: 90vw;
+  border: 1px solid #ffffff16;
+  background: #1c252d;
+  border-radius: 13px;
+  padding: 25px 28px;
+  box-shadow: 0 30px 100px #0008;
+}
+
+.settings-modal>svg {
+  color: #a9c9da;
+}
+
+.settings-modal h2 {
+  font-size: 17px;
+  font-weight: 400;
+  margin: 18px 0 12px;
+}
+
+.settings-modal p {
+  font-size: 11px;
+  color: #8ba3b4;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.settings-modal dl {
+  font-size: 10px;
+  display: grid;
+  grid-template-columns: 75px 1fr;
+  gap: 12px;
+  margin: 22px 0;
+  color: #7794a8;
+}
+
+.settings-modal dd {
+  margin: 0;
+  color: #b3c8d7;
+  overflow-wrap: anywhere;
+  font-family: monospace;
+  font-size: 9px;
+}
+
+.settings-help {
+  border-top: 1px solid #ffffff0a;
+  padding-top: 17px;
+  margin: 15px 0 22px !important;
+}
+
+.settings-help code {
+  font-size: 10px;
+  color: #bdd5e4;
+}
+
+.detected-stars {
+  animation: stars-arrive .55s ease-out both;
+}
+
+.process-canvas-layer {
+  pointer-events: none;
+}
+
+.process-canvas-layer[data-stage="preparing"] .process-scan-line,
+.process-canvas-layer[data-stage="extracting"] .process-scan-line {
+  opacity: .82;
+}
+
+.process-canvas-layer[data-stage="matching"] .process-scan-line,
+.process-canvas-layer[data-stage="verifying"] .process-scan-line {
+  stroke: #94d7ff;
+  opacity: .58;
+}
+
+.process-scan-line {
+  filter: drop-shadow(0 0 7px #79d9e9cc);
+}
+
+.calibration-web {
+  animation: calibration-web-arrive .7s ease-out both;
+}
+
+.relation-web {
+  animation: relation-web-arrive .8s .16s ease-out both;
+}
+
+.calibration-web circle {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: calibration-witness .48s ease-out both;
+}
+
+.solve-anchors {
+  animation: anchors-arrive .35s ease-out both;
+}
+
+.anchor-quadrilateral {
+  animation: quad-arrive .55s ease-out both;
+}
+
+.anchor-guide {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: guide-lock .46s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.anchor-guide-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: guide-pulse 1.8s ease-out infinite;
+}
+
+.anchor-guide-bracket {
+  paint-order: stroke;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: guide-name-arrive .5s ease-out both;
+}
+
+.anchor-guide-label {
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: #071019;
+  stroke-width: 2px;
+  animation: guide-lock .46s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.anchor-guide-name {
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #071019e8;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+  animation: guide-name-arrive .5s ease-out both;
+}
+
+.constellation-lines polyline {
+  filter: drop-shadow(0 1px 2px #0009);
+}
+
+.anchor-diagonal {
+  animation: relation-web-arrive .8s .24s ease-out both;
+}
+
+.constellation-line {
+  animation: trace-line .55s ease-out both;
+}
+
+.constellation-label {
+  animation: label-arrive .4s ease-out both;
+}
+
+.constellation-label rect {
+  backdrop-filter: blur(4px);
+}
+
+.star-label {
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-weight: 600;
+  letter-spacing: .2px;
+  paint-order: stroke;
+  stroke: #071019b8;
+  stroke-width: 2px;
+}
+
+.deep-sky-layer {
+  animation: stars-arrive .55s ease-out both;
+}
+
+.constellation-label text,
+.deep-sky-label text,
+.seasonal-label text,
+.chinese-asterism-label text,
+.planet-label text {
+  font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: #04090fcc;
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+}
+
+.deep-sky-object {
+  filter: drop-shadow(0 0 4px #06101bcc);
+}
+
+.seasonal-layer {
+  animation: seasonal-layer-arrive .65s .08s ease-out both;
+}
+
+.seasonal-pattern line {
+  filter: drop-shadow(0 1px 3px #000b);
+}
+
+.planet-layer {
+  animation: planet-arrive .55s ease-out both;
+}
+
+.planet-marker {
+  filter: drop-shadow(0 0 7px #f2ce8278);
+}
+
+.solve-process {
+  position: absolute;
+  left: 22px;
+  bottom: 56px;
+  z-index: 8;
+  width: min(650px, calc(100% - 44px));
+  padding: 16px 18px 15px;
+  border: 1px solid #8eb9cb4a;
+  border-radius: 12px;
+  background:
+    linear-gradient(135deg, #172832f2, #111a21f7 62%),
+    radial-gradient(circle at 10% 0, #89c8e326, transparent 48%);
+  box-shadow: 0 18px 60px #000a, inset 0 1px #ffffff0a;
+  backdrop-filter: blur(16px);
+}
+
+.process-head,
+.process-title-row,
+.process-metrics,
+.process-steps {
+  display: flex;
+  align-items: center;
+}
+
+.process-head {
+  justify-content: space-between;
+  margin-bottom: 11px;
+}
+
+.process-kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #80a9b9;
+  font: 11px "Cascadia Code", Consolas, monospace;
+  letter-spacing: 1.5px;
+}
+
+.process-kicker > span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #79dec0;
+  box-shadow: 0 0 10px #79dec0;
+}
+
+.process-close {
+  display: grid;
+  place-items: center;
+  width: 27px;
+  height: 27px;
+  color: #8da4b0;
+  border-radius: 6px;
+}
+
+.process-close:hover {
+  color: #fff;
+  background: #ffffff0d;
+}
+
+.process-title-row {
+  justify-content: space-between;
+  gap: 18px;
+}
+
+.process-title-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.process-title-row strong {
+  color: #e1edf3;
+  font-size: 14px;
+  font-weight: 520;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.process-title-row span {
+  color: #8ca5b2;
+  font: 12px "Cascadia Code", Consolas, monospace;
+}
+
+.process-title-row svg {
+  color: #a9dbe8;
+}
+
+.process-orbit {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border: 1px solid #8fd3dd2b;
+  border-radius: 50%;
+  background: radial-gradient(circle, #8fd3dd17, transparent 68%);
+}
+
+.quad-mini-map {
+  width: 94px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+}
+
+.quad-mini-map svg {
+  width: 78px;
+  height: 64px;
+  overflow: visible;
+}
+
+.quad-mini-map path,
+.quad-mini-map polygon,
+.quad-mini-map circle {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.quad-mini-map .quad-grid {
+  stroke: #8fd3dd1c;
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.quad-mini-map .quad-diagonal {
+  stroke: #92e4d3;
+  stroke-width: .7;
+  stroke-dasharray: 2 3;
+  opacity: .45;
+}
+
+.quad-mini-map polygon {
+  fill: #7ce0c817;
+  stroke: #8ff0d3;
+  stroke-width: 1.2;
+}
+
+.quad-mini-map circle {
+  fill: #12272a;
+  stroke: #b2ffe8;
+  stroke-width: 1;
+}
+
+.quad-mini-map text {
+  fill: #d9fff4;
+  font: 4px "Cascadia Code", Consolas, monospace;
+  stroke: none;
+}
+
+.quad-mini-map small {
+  color: #82acb2;
+  font: 8px "Cascadia Code", Consolas, monospace;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+.process-orbit>i {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #8fd3dd;
+  box-shadow: 0 0 8px #8fd3dd;
+  animation: process-satellite 1.8s linear infinite;
+}
+
+.process-orbit>i:nth-child(2) {
+  width: 2px;
+  height: 2px;
+  opacity: .55;
+  animation-duration: 2.7s;
+  animation-direction: reverse;
+}
+
+.progress-track {
+  height: 3px;
+  margin: 13px 0 15px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #ffffff0d;
+}
+
+.progress-track i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #77c8d8, #8ee0bf);
+  box-shadow: 0 0 12px #78d6d555;
+  transition: width .35s ease;
+}
+
+.process-explanation {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -3px 0 13px;
+  color: #a9c0cc;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.process-explanation > span {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #79d8ca;
+  font: 10px "Cascadia Code", Consolas, monospace;
+  letter-spacing: .07em;
+}
+
+.process-steps {
+  justify-content: space-between;
+  gap: 5px;
+}
+
+.process-steps > div {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  color: #687e89;
+}
+
+.process-steps > div:not(:last-child):after {
+  content: "";
+  position: absolute;
+  top: 12px;
+  left: calc(50% + 15px);
+  right: calc(-50% + 15px);
+  height: 1px;
+  background: #ffffff0d;
+}
+
+.step-icon {
+  position: relative;
+  z-index: 1;
+  width: 25px;
+  height: 25px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #ffffff12;
+  background: #151f26;
+}
+
+.process-steps small {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.process-steps .active {
+  color: #bcebf1;
+}
+
+.process-steps .active .step-icon {
+  border-color: #83d5df8a;
+  background: #223843;
+  box-shadow: 0 0 18px #6fcbd52e;
+}
+
+.process-steps .complete {
+  color: #8dd9bd;
+}
+
+.process-steps .complete .step-icon {
+  border-color: #69c8a450;
+  background: #173028;
+}
+
+.process-metrics {
+  gap: 8px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #ffffff0a;
+  flex-wrap: wrap;
+}
+
+.process-metrics span {
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #ffffff06;
+  color: #8ca3af;
+  font-size: 11px;
+}
+
+.process-metrics b {
+  color: #d3e4eb;
+  font: 12px "Cascadia Code", Consolas, monospace;
+}
+
+.process-metrics .guide-rms {
+  border: 1px solid #74d6b934;
+  background: #72d3b40c;
+}
+
+.process-metrics .guide-relations {
+  border: 1px solid #82badf2e;
+  background: #72afd30b;
+}
+
+.process-metrics .guide-relations b {
+  color: #a8d7eb;
+}
+
+.process-metrics .guide-rms b {
+  color: #93e4c7;
+}
+
+.process-metrics .guide-geometry {
+  border: 1px solid #d7b47430;
+  background: #d7b4740b;
+}
+
+.process-metrics .guide-geometry b {
+  color: #e6c58e;
+}
+
+.process-metrics .guide-balance {
+  border: 1px solid #a8b5e32e;
+  background: #a8b5e30b;
+}
+
+.process-metrics .guide-balance b {
+  color: #cbd2f2;
+}
+
+.guide-names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.guide-names span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px 3px 4px;
+  border: 1px solid #7dd8bd24;
+  border-radius: 999px;
+  background: #73d0b20a;
+  color: #9ccaba;
+  font-size: 10px;
+}
+
+.guide-names i {
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #182e2b;
+  color: #cffff0;
+  font: 8px "Cascadia Code", Consolas, monospace;
+  font-style: normal;
+}
+
+@keyframes stars-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes calibration-web-arrive {
+  from { opacity: 0; }
+  to { opacity: .72; }
+}
+
+@keyframes relation-web-arrive {
+  from { opacity: 0; }
+  to { opacity: .34; }
+}
+
+@keyframes calibration-witness {
+  from { opacity: 0; transform: scale(.35); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes anchors-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes quad-arrive {
+  from { opacity: 0; stroke-dashoffset: 30; }
+  to { opacity: .5; stroke-dashoffset: 0; }
+}
+
+@keyframes guide-lock {
+  from { opacity: 0; transform: scale(1.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes guide-pulse {
+  0% { opacity: 0; transform: scale(.7); }
+  35% { opacity: .56; }
+  100% { opacity: 0; transform: scale(1.45); }
+}
+
+@keyframes guide-name-arrive {
+  from { opacity: 0; transform: translateX(-3px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes trace-line {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes label-arrive {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes seasonal-layer-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes planet-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes process-satellite {
+  from { transform: rotate(0deg) translateX(15px) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(15px) rotate(-360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .process-scan-line animate {
+    display: none;
+  }
+
+  .anchor-guide-pulse {
+    animation: none;
+    opacity: .22;
+  }
+}

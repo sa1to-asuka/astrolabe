@@ -1,0 +1,13 @@
+@import "tailwindcss";
+@import "./styles/base.css";
+@import "./styles/workspace.css";
+@import "./styles/inspector.css";
+@import "./styles/overlays.css";
+@import "./styles/processing.css";
+@import "./styles/responsive.css";
+@import "./styles/readability.css";
+@theme inline {
+  --color-background: var(--background); --color-foreground: var(--foreground); --color-primary: var(--primary); --color-primary-foreground: #102128;
+  --color-secondary: #252b30; --color-secondary-foreground: #e5e8eb; --color-muted: #2a3035; --color-muted-foreground: #858f99;
+  --color-border: #2a3035; --color-input: #30373d; --color-ring: #9bcad9; --color-destructive: #ef9c95;
+}

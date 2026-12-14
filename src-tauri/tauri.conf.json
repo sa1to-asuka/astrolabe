@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Astrolabe",
+  "version": "0.6.2",
+  "identifier": "org.astrolabe.desktop",
+  "build": { "beforeDevCommand": "npm run dev", "devUrl": "http://localhost:1420", "beforeBuildCommand": "npm run build", "frontendDist": "../dist" },
+  "app": {
+    "windows": [{ "title": "Astrolabe · 星图工坊", "width": 1440, "height": 920, "minWidth": 1000, "minHeight": 700, "backgroundColor": "#101316" }],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' asset: http://asset.localhost blob: data:; connect-src 'self' ipc: http://ipc.localhost asset: http://asset.localhost; font-src 'self' data:",
+      "assetProtocol": { "enable": true, "scope": ["$APPLOCALDATA/**"] }
+    }
+  },
+  "bundle": { "active": true, "targets": ["nsis"], "resources": { "../.runtime/": "runtime/" }, "windows": { "nsis": { "compression": "lzma" } }, "icon": ["icons/icon.ico"], "shortDescription": "本地离线星野识别、多帧堆栈与后期降噪工坊", "license": "GPL-3.0-or-later" }
+}

@@ -1,0 +1,241 @@
+/* Product typography and hit targets. Keep essential information readable at 100% scale. */
+:root {
+  font-size: 14px;
+}
+
+.workspace {
+  grid-template-columns: 242px minmax(300px, 1fr) 310px;
+}
+
+.panel-heading, .section-title, .inspector-header > span:first-child {
+  font-size: 14px;
+}
+
+.tiny-label, .library-foot, .soon {
+  font-size: 10px;
+  color: #81909c;
+}
+
+.brand-tag, .offline, .section-caption, .breadcrumb, .example-tag,
+.library-empty span, .asset-meta, .library-bottom p, .library-bottom > button,
+.drop-hint, .example-link, .viewport-bottom > span, .engine-note,
+.sky-range-section p, .text-button, .layers-empty p, .solution-section > div:not(.section-title),
+.solution-section code, .export-section > span, .app-footer, .example-note,
+.original-badge, .settings-modal p, .settings-modal dl, .settings-modal dd {
+  font-size: 12px;
+}
+
+.main-nav button, .asset-name, .toggle-row, .style-control > div:first-child,
+.slider-control > div:first-child, .search-box input, .con-select strong,
+.isolate-button, .solve-caption, .solve-box p, .solving-card strong {
+  font-size: 13px;
+}
+
+.con-select small, .hex-value, .slider-control > div:first-child > span:last-child,
+.slider-control small, .solving-card span, .count-badge {
+  font-size: 11px;
+}
+
+.library-bottom p, .solve-box p, .layers-empty p, .drop-hint,
+.viewport-bottom > span, .engine-note, .sky-range-section p,
+.solution-section > div:not(.section-title), .export-section > span {
+  color: #9baab6;
+}
+
+.import-button, .solve-button, .export-button, .welcome-upload {
+  min-height: 40px !important;
+  font-size: 13px !important;
+}
+
+.solve-button svg, .welcome-upload svg {
+  color: currentColor !important;
+}
+
+.import-button kbd {
+  font-size: 11px;
+}
+
+.asset-thumbnail {
+  height: 130px;
+}
+
+.asset-meta {
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.close-photo {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border: 1px solid #ffffff30;
+  border-radius: 6px;
+  background: #14222ee8;
+  color: #f0f5f8;
+}
+
+.close-photo:hover {
+  background: #934b4be8;
+}
+
+.import-timing {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 11px 1px 4px;
+  color: #a4c7b9;
+  font-size: 11px;
+}
+
+.raw-note {
+  font-size: 11px;
+  line-height: 1.7;
+  color: #9aafbe;
+  margin: 10px 1px 4px;
+}
+
+.camera-meta {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 9px 1px 2px;
+  color: #a9c0cd;
+  font: 11px/1.55 "Cascadia Code", Consolas, "Microsoft YaHei", sans-serif;
+}
+
+.camera-meta svg {
+  margin-top: 1px;
+  flex-shrink: 0;
+  color: #88aebd;
+}
+
+.camera-meta span {
+  overflow-wrap: anywhere;
+}
+
+.canvas-status {
+  min-height: 43px;
+  height: auto;
+  gap: 16px;
+  font-size: 12px;
+  color: #adbdc9;
+  padding: 10px 18px;
+}
+
+.canvas-status > span:first-child {
+  min-width: 0;
+  line-height: 1.5;
+}
+
+.canvas-status > span:last-child {
+  font: 12px "Cascadia Code", Consolas, "Microsoft YaHei", sans-serif;
+  color: #c0d0dc;
+  flex-shrink: 0;
+}
+
+.canvas-status i {
+  width: 6px;
+  height: 6px;
+  flex-shrink: 0;
+}
+
+.icon-btn, .canvas-tools .icon-btn {
+  width: 32px;
+  height: 32px;
+}
+
+.zoom-controls .zoom-value {
+  font-size: 12px;
+  width: 74px;
+}
+
+.search-box {
+  height: 36px;
+}
+
+.constellation-row {
+  min-height: 49px;
+}
+
+.solve-box {
+  padding-top: 20px;
+  padding-bottom: 18px;
+}
+
+.solve-box p {
+  margin-top: 10px;
+  margin-bottom: 14px;
+}
+
+.app-footer {
+  height: 34px;
+  color: #8fa2b0;
+}
+
+.import-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  background: #111a25d9;
+  backdrop-filter: blur(4px);
+  color: #bdd4e3;
+}
+
+.import-overlay strong {
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.import-overlay span {
+  font-size: 13px;
+  color: #a0b4c4;
+}
+
+.solving-card {
+  min-width: 350px;
+  max-width: 90%;
+}
+
+.error-toast, .toast {
+  bottom: 55px;
+  font-size: 13px;
+  max-width: min(760px, 90vw);
+}
+
+@media (min-width: 1550px) {
+  .workspace {
+    grid-template-columns: 260px minmax(400px, 1fr) 330px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .workspace {
+    grid-template-columns: 205px minmax(280px, 1fr) 280px;
+  }
+  .canvas-status {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .canvas-status > span:last-child {
+    display: flex;
+  }
+  .app-footer > span:first-child {
+    display: none;
+  }
+}
+
+@media (max-width: 850px) {
+  .workspace {
+    grid-template-columns: minmax(280px, 1fr) 265px;
+  }
+}

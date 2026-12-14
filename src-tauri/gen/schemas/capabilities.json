@@ -1,0 +1,1 @@
+{"main":{"identifier":"main","description":"Local photo workbench; backend owns file access and solver execution.","local":true,"windows":["main"],"permissions":["core:default","dialog:allow-open","dialog:allow-save"]}}

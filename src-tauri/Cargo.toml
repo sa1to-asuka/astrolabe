@@ -1,0 +1,39 @@
+[package]
+name = "astrolabe"
+version = "0.6.2"
+description = "Offline wide-field astrophotography workbench"
+authors = ["Astrolabe contributors"]
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[lib]
+name = "astrolabe_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rawler = "0.8"
+jpeg-decoder = "0.3"
+kamadak-exif = "0.6"
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "tiff"] }
+uuid = { version = "1", features = ["v4"] }
+base64 = "0.22"
+rayon = "1"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[profile.dev]
+opt-level = 1
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 3

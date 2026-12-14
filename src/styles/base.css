@@ -1,0 +1,79 @@
+[data-slot="switch"] {
+  width: 28px !important;
+  height: 16px !important;
+  background: #3b4852 !important;
+  padding: 2px !important;
+  border: 0 !important;
+  min-width: 28px;
+}
+
+[data-slot="switch"][data-state="checked"],[data-slot="switch"][data-checked] {
+  background: #99becd !important;
+}
+
+[data-slot="switch-thumb"] {
+  height: 12px !important;
+  width: 12px !important;
+  background: #1a252c !important;
+  display: block !important;
+  transform: translateX(0) !important;
+}
+
+[data-state="checked"]>[data-slot="switch-thumb"],[data-checked]>[data-slot="switch-thumb"] {
+  transform: translateX(12px) !important;
+}
+
+:root {
+  font-family: "Segoe UI","Microsoft YaHei",sans-serif;
+  --background: #15191d;
+  --foreground: #e0e4e8;
+  --primary: #aed3df;
+  color: var(--foreground);
+  background: #101316;
+  font-synthesis: none;
+  font-size: 13px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+}
+
+button,a,input {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button,input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+button:focus-visible,a:focus-visible {
+  outline: 2px solid #9bcad9;
+  outline-offset: 3px;
+}
+
+button {
+  background: none;
+  border: 0;
+}
+
+svg {
+  flex-shrink: 0;
+}
