@@ -18,7 +18,7 @@ use image::{
 use rayon::prelude::*;
 use tauri::State;
 use uuid::Uuid;
-use crate::{models::*, raw, runtime::*};
+use crate::{fits, models::*, raw, runtime::*, wcs::WcsSolution};
 
 #[derive(Clone)]
 pub(crate) struct LinearImage {
@@ -187,6 +187,57 @@ pub(crate) fn save_tiff16(path: &Path, img: &LinearImage, linear_scale: bool) ->
         .map_err(|e| format!("保存 16-bit TIFF 失败：{e}"))
 }
 
+fn stretch_preview_for_fits(lin: &LinearImage) -> LinearImage {
+    // Gentle linked MTF auto-stretch purely for previewing dark linear FITS files.
+    let step = (lin.pixels.len() / 20_000).max(1);
+    let mut lum: Vec<f32> = lin
+        .pixels
+        .iter()
+        .step_by(step)
+        .map(|p| 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2])
+        .filter(|v| v.is_finite())
+        .collect();
+    if lum.is_empty() {
+        return lin.clone();
+    }
+    lum.sort_by(|a, b| a.total_cmp(b));
+    let med = lum[lum.len() / 2];
+    if med >= 0.14 || med <= 1e-6 {
+        return lin.clone();
+    }
+    let mut devs: Vec<f32> = lum.iter().map(|&v| (v - med).abs()).collect();
+    devs.sort_by(|a, b| a.total_cmp(b));
+    let sigma = (1.4826 * devs[devs.len() / 2]).max(1e-5);
+    let shadow = (med - 2.6 * sigma).max(0.0);
+    let norm_med = ((med - shadow) / (1.0 - shadow).max(1e-5)).clamp(1e-4, 0.45);
+    let target = 0.20f32;
+    let m = (norm_med * (target - 1.0)) / (norm_med * (2.0 * target - 1.0) - target);
+    let m = m.clamp(0.005, 0.49);
+    let pixels = lin
+        .pixels
+        .par_iter()
+        .map(|p| {
+            let mut out = [0.0f32; 3];
+            for c in 0..3 {
+                let x = ((p[c] - shadow) / (1.0 - shadow).max(1e-5)).clamp(0.0, 1.0);
+                out[c] = if x <= 0.0 {
+                    0.0
+                } else if x >= 1.0 {
+                    1.0
+                } else {
+                    ((m - 1.0) * x) / ((2.0 * m - 1.0) * x - m)
+                };
+            }
+            out
+        })
+        .collect();
+    LinearImage {
+        width: lin.width,
+        height: lin.height,
+        pixels,
+    }
+}
+
 pub(crate) fn load_linear_f32(
     path: &Path,
     max_edge: Option<u32>,
@@ -196,6 +247,15 @@ pub(crate) fn load_linear_f32(
         .file_name()
         .and_then(|s| s.to_str())
         .is_some_and(|n| n == "linear.tif");
+
+    if fits::is_fits_path(path) {
+        let (full, _) = fits::read_fits_linear(path)?;
+        let out = match max_edge {
+            Some(edge) => downsample_linear(&full, edge),
+            None => full,
+        };
+        return Ok((out, true));
+    }
 
     if raw::is_raw(path) {
         if use_raw_linear {
@@ -263,6 +323,7 @@ pub(crate) fn register_generated_asset(
         import_ms: start.elapsed().as_millis() as u64,
         cache_hit: false,
         cache_version: 4,
+        kind: Some(tag.to_owned()),
         camera,
     };
     fs::write(
@@ -407,6 +468,16 @@ fn orientation(path: &Path) -> Orientation {
 
 /// JPEG IDCT scaling avoids decoding 20+ megapixels for a 1600–2400px preview.
 pub(crate) fn decode(path: &Path, max_edge: Option<u32>) -> Result<(DynamicImage, u32, u32), String> {
+    if fits::is_fits_path(path) {
+        let (lin, _) = fits::read_fits_linear(path)?;
+        let (w, h) = (lin.width, lin.height);
+        let scaled = match max_edge {
+            Some(edge) => downsample_linear(&lin, edge),
+            None => lin,
+        };
+        let stretched = stretch_preview_for_fits(&scaled);
+        return Ok((DynamicImage::ImageRgb8(linear_to_rgb8(&stretched)), w, h));
+    }
     if raw::is_raw(path) {
         return raw::preview(path, max_edge);
     }
@@ -584,7 +655,12 @@ pub(crate) fn import_photo(
         import_ms: start.elapsed().as_millis() as u64,
         cache_hit: false,
         cache_version: 4,
-        camera: camera_metadata(&path, width, height),
+        kind: if fits::is_fits_path(&path) { Some("original".into()) } else { None },
+        camera: if fits::is_fits_path(&path) {
+            fits::read_fits_linear(&path).map(|(_, m)| m).unwrap_or_default()
+        } else {
+            camera_metadata(&path, width, height)
+        },
     };
     fs::write(
         manifest,
@@ -679,4 +755,40 @@ pub(crate) fn prepare_export_asset(asset: &ImageAsset) -> Result<String, String>
         fs::rename(temporary, path).map_err(|e| e.to_string())?;
     }
     Ok(asset.path.clone())
+}
+
+#[tauri::command]
+pub(crate) async fn export_fits(
+    state: State<'_, Workspace>,
+    asset_id: String,
+    output_path: String,
+    wcs: Option<WcsSolution>,
+    bitpix16: Option<bool>,
+) -> Result<crate::processing::ExportProcessedResult, String> {
+    let asset = state
+        .assets
+        .lock()
+        .map_err(|_| lock_error())?
+        .get(&asset_id)
+        .cloned()
+        .ok_or("找不到照片，可能已关闭")?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let start = Instant::now();
+        let src = Path::new(&asset.original_path);
+        let (lin, _) = load_linear_f32(src, None, true)?;
+        let out = Path::new(&output_path);
+        let use_i16 = bitpix16.unwrap_or(false);
+        fits::write_fits_f32(out, &lin, Some(&asset.camera), wcs.as_ref(), use_i16)?;
+        let bytes = fs::metadata(out).map(|m| m.len()).unwrap_or(0);
+        Ok(crate::processing::ExportProcessedResult {
+            path: output_path,
+            width: lin.width,
+            height: lin.height,
+            format: if use_i16 { "fits16".into() } else { "fits32".into() },
+            bytes,
+            elapsed_ms: start.elapsed().as_millis() as u64,
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }

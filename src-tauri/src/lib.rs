@@ -2,12 +2,16 @@ mod wcs;
 mod models;
 mod runtime;
 mod imaging;
+mod fits;
 mod raw;
 mod solver;
 mod refinement;
 mod export;
 mod stacking;
 mod processing;
+mod workspace_store;
+mod updater;
+mod satellites;
 
 #[cfg(debug_assertions)]
 use std::{fs, collections::HashSet, sync::{Arc, Mutex}};
@@ -21,6 +25,9 @@ use solver::*;
 use export::*;
 use stacking::*;
 use processing::*;
+use workspace_store::*;
+use updater::*;
+use satellites::*;
 
 pub fn run() {
     tauri::Builder::default()
@@ -107,11 +114,32 @@ pub fn run() {
             solve_image,
             cancel_job,
             export_png,
+            load_cached_satellite_tles,
+            fetch_satellite_tles,
             stack_frames,
+            analyze_subframes,
+            list_master_frames,
+            save_master_frame,
+            delete_master_frame,
             auto_analyze_image,
             process_preview,
             export_processed,
-            commit_processed_asset
+            commit_processed_asset,
+            generate_dbe_samples,
+            batch_process_export,
+            export_comparison_collage,
+            export_fits,
+            save_workspace_session,
+            load_workspace_session,
+            list_user_presets,
+            save_user_preset,
+            delete_user_preset,
+            scan_folder_images,
+            get_cache_stats,
+            clear_cache,
+            check_for_updates,
+            install_update,
+            open_external_url
         ])
         .run(tauri::generate_context!())
         .expect("无法启动 Astrolabe");

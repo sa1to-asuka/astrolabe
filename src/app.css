@@ -6,6 +6,7 @@
 @import "./styles/processing.css";
 @import "./styles/responsive.css";
 @import "./styles/readability.css";
+@import "./styles/v1.css";
 @theme inline {
   --color-background: var(--background); --color-foreground: var(--foreground); --color-primary: var(--primary); --color-primary-foreground: #102128;
   --color-secondary: #252b30; --color-secondary-foreground: #e5e8eb; --color-muted: #2a3035; --color-muted-foreground: #858f99;

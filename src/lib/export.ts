@@ -1,15 +1,19 @@
 import type {
   AnnotationSettings,
   AnnotationStyle,
+  CustomSkyPin,
   DetectedStar,
   ImageAsset,
+  PosterFrameOptions,
   ProjectedChineseAsterism,
   ProjectedConstellation,
   ProjectedDeepSky,
   ProjectedPlanet,
   ProjectedSeasonalPattern,
-  ProjectedStar
+  ProjectedStar,
+  SolveResult
 } from './types';
+import type { GridLine, ReferenceCurvesResult } from './sky-grid';
 import { placeStarLabel, type LabelBox, type LabelPlacement } from './label-layout';
 
 /** Export and viewport share original raster coordinates and annotation sizes. */
@@ -25,7 +29,14 @@ export async function renderAnnotatedPng(
   deepSky: ProjectedDeepSky[] = [],
   seasonalPatterns: ProjectedSeasonalPattern[] = [],
   planets: ProjectedPlanet[] = [],
-  chineseAsterisms: ProjectedChineseAsterism[] = []
+  chineseAsterisms: ProjectedChineseAsterism[] = [],
+  extras?: {
+    gridLines?: GridLine[];
+    referenceCurves?: ReferenceCurvesResult | null;
+    customPins?: CustomSkyPin[];
+    poster?: PosterFrameOptions;
+    fovLabel?: string;
+  }
 ): Promise<string> {
   const image = new Image();
   image.crossOrigin = 'anonymous';
@@ -476,5 +487,196 @@ export async function renderAnnotatedPng(
   }
 
   ctx.restore();
+
+  // Draw optional equatorial grid, ecliptic, equator, galactic plane & custom pins
+  if (extras?.gridLines?.length && settings.equatorialGrid) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(140, 184, 204, 0.42)';
+    ctx.lineWidth = Math.max(0.7 * scale, 0.8);
+    ctx.font = `500 ${Math.max(10 * scale, 11)}px "Segoe UI", sans-serif`;
+    ctx.fillStyle = 'rgba(168, 209, 226, 0.78)';
+    for (const line of extras.gridLines) {
+      ctx.setLineDash(line.axis === 'ra' ? [4 * scale, 4 * scale] : []);
+      ctx.beginPath();
+      line.points.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+      ctx.stroke();
+      if (line.labelPoint) ctx.fillText(line.label, line.labelPoint.x + 4 * scale, line.labelPoint.y - 4 * scale);
+    }
+    ctx.restore();
+  }
+  if (extras?.referenceCurves) {
+    ctx.save();
+    for (const curve of extras.referenceCurves.curves) {
+      const show = curve.id === 'galactic' ? settings.galacticPlane : settings.eclipticEquator;
+      if (!show) continue;
+      ctx.strokeStyle = curve.color;
+      ctx.lineWidth = Math.max(1.25 * scale, 1.4);
+      ctx.setLineDash(curve.id === 'equator' ? [6 * scale, 5 * scale] : []);
+      for (const seg of curve.paths) {
+        ctx.beginPath();
+        seg.forEach((p, idx) => (idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y)));
+        ctx.stroke();
+      }
+    }
+    if (settings.galacticPlane && extras.referenceCurves.galacticCenter) {
+      const gc = extras.referenceCurves.galacticCenter;
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#d9b4ff';
+      ctx.fillStyle = '#e5c8ff';
+      ctx.beginPath();
+      ctx.arc(gc.x, gc.y, 6 * scale, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.font = `600 ${Math.max(11 * scale, 12)}px "Microsoft YaHei", sans-serif`;
+      ctx.fillText('银心 Sgr A*', gc.x + 9 * scale, gc.y + 4 * scale);
+    }
+    ctx.restore();
+  }
+  if (extras?.customPins?.length) {
+    ctx.save();
+    ctx.font = `600 ${Math.max(12 * scale, 13)}px "Microsoft YaHei", sans-serif`;
+    for (const pin of extras.customPins) {
+      const col = pin.color ?? '#ffd57a';
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(pin.x, pin.y, 4.5 * scale, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.7)';
+      ctx.lineWidth = 2.5 * scale;
+      ctx.strokeText(pin.text, pin.x + 8 * scale, pin.y + 4 * scale);
+      ctx.fillText(pin.text, pin.x + 8 * scale, pin.y + 4 * scale);
+    }
+    ctx.restore();
+  }
+
+  // Optional astronomical poster EXIF frame
+  const poster = extras?.poster;
+  if (poster?.enabled) {
+    const padX = Math.round(asset.width * 0.032);
+    const padTop = Math.round(asset.width * 0.032);
+    const barH = Math.round(Math.max(asset.height * 0.11, 110 * scale));
+    const framed = document.createElement('canvas');
+    framed.width = asset.width + padX * 2;
+    framed.height = asset.height + padTop + barH;
+    const fctx = framed.getContext('2d');
+    if (fctx) {
+      const dark = poster.theme !== 'light';
+      fctx.fillStyle = dark ? '#090c10' : '#f4f1ea';
+      fctx.fillRect(0, 0, framed.width, framed.height);
+      fctx.drawImage(canvas, padX, padTop);
+      fctx.strokeStyle = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)';
+      fctx.lineWidth = Math.max(1, scale);
+      fctx.strokeRect(padX, padTop, asset.width, asset.height);
+
+      const textMain = dark ? '#eef3f7' : '#1b2026';
+      const textSub = dark ? '#92a4b4' : '#5f6b76';
+      const baseY = padTop + asset.height + barH * 0.44;
+      const titleText = poster.title.trim() || asset.name.replace(/\.[^.]+$/, '');
+      fctx.fillStyle = textMain;
+      fctx.textAlign = 'left';
+      fctx.font = `600 ${Math.round(24 * scale)}px "Microsoft YaHei", "Segoe UI", sans-serif`;
+      fctx.fillText(titleText, padX, baseY);
+
+      const subParts: string[] = [];
+      if (poster.location.trim()) subParts.push(poster.location.trim());
+      if (poster.author.trim()) subParts.push(`© ${poster.author.trim()}`);
+      if (asset.camera?.capturedAt) subParts.push(asset.camera.capturedAt.replace('T', ' '));
+      fctx.fillStyle = textSub;
+      fctx.font = `400 ${Math.round(13.5 * scale)}px "Microsoft YaHei", "Segoe UI", sans-serif`;
+      if (subParts.length) fctx.fillText(subParts.join(' · '), padX, baseY + 24 * scale);
+
+      const rightParts: string[] = [];
+      if (poster.showExif && asset.camera) {
+        const c = asset.camera;
+        const cam = [c.make, c.model].filter(Boolean).join(' ');
+        if (cam) rightParts.push(cam);
+        const exp = c.exposureSeconds ? (c.exposureSeconds >= 1 ? `${c.exposureSeconds}s` : `1/${Math.round(1 / c.exposureSeconds)}s`) : '';
+        const params = [
+          c.focalLengthMm ? `${Math.round(c.focalLengthMm)}mm` : '',
+          c.aperture ? `f/${c.aperture.toFixed(1)}` : '',
+          exp,
+          c.iso ? `ISO ${c.iso}` : ''
+        ].filter(Boolean).join(' · ');
+        if (params) rightParts.push(params);
+      }
+      if (poster.showFov && extras?.fovLabel) rightParts.push(`视场 ${extras.fovLabel}`);
+      if (layers.length) rightParts.push(`已标注 ${layers.length} 个星座`);
+
+      fctx.textAlign = 'right';
+      fctx.fillStyle = textMain;
+      fctx.font = `500 ${Math.round(14.5 * scale)}px "Segoe UI", "Microsoft YaHei", sans-serif`;
+      if (rightParts[0]) fctx.fillText(rightParts[0], framed.width - padX, baseY);
+      fctx.fillStyle = textSub;
+      fctx.font = `400 ${Math.round(12.5 * scale)}px "Segoe UI", "Microsoft YaHei", sans-serif`;
+      if (rightParts.slice(1).length) fctx.fillText(rightParts.slice(1).join('  |  '), framed.width - padX, baseY + 24 * scale);
+
+      return framed.toDataURL('image/png');
+    }
+  }
+
   return canvas.toDataURL('image/png');
+}
+
+function escXml(s: string): string {
+  return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+export function renderAnnotatedSvg(
+  asset: ImageAsset,
+  layers: ProjectedConstellation[],
+  style: AnnotationStyle,
+  settings: AnnotationSettings,
+  brightStars: ProjectedStar[] = [],
+  deepSky: ProjectedDeepSky[] = [],
+  customPins: CustomSkyPin[] = []
+): string {
+  const scale = Math.max(1, asset.width / 1440);
+  const parts: string[] = [
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${asset.width} ${asset.height}" width="${asset.width}" height="${asset.height}">`,
+    `<rect width="100%" height="100%" fill="#080c12"/>`
+  ];
+  for (const con of layers) {
+    if (settings.constellationLines) {
+      for (const path of con.paths) {
+        const pts = path.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+        parts.push(`<polyline fill="none" stroke="${escXml(style.color)}" stroke-width="${(style.lineWidth * scale).toFixed(2)}" stroke-opacity="${style.opacity.toFixed(2)}" points="${pts}"/>`);
+      }
+    }
+    if (settings.constellationNames) {
+      parts.push(`<text x="${con.label.x.toFixed(1)}" y="${(con.label.y - 12 * scale).toFixed(1)}" fill="${escXml(style.color)}" font-family="Microsoft YaHei, sans-serif" font-size="${(style.fontSize * scale).toFixed(1)}" text-anchor="middle">${escXml(con.name)}</text>`);
+    }
+  }
+  if (settings.starChineseNames) {
+    for (const s of brightStars.filter(x => x.chineseName && x.mag <= 4.8)) {
+      parts.push(`<circle cx="${s.x.toFixed(1)}" cy="${s.y.toFixed(1)}" r="${(2 * scale).toFixed(1)}" fill="${escXml(style.color)}"/>`);
+      parts.push(`<text x="${(s.x + 6 * scale).toFixed(1)}" y="${(s.y + 4 * scale).toFixed(1)}" fill="${escXml(style.color)}" font-family="Microsoft YaHei, sans-serif" font-size="${(13 * scale).toFixed(1)}">${escXml(s.chineseName)}</text>`);
+    }
+  }
+  for (const d of deepSky.slice(0, 80)) {
+    parts.push(`<text x="${(d.x + 6 * scale).toFixed(1)}" y="${(d.y + 3 * scale).toFixed(1)}" fill="#d8e8f2" font-family="Segoe UI, sans-serif" font-size="${(10.5 * scale).toFixed(1)}">${escXml(d.label)}</text>`);
+  }
+  for (const p of customPins) {
+    parts.push(`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${(4 * scale).toFixed(1)}" fill="${escXml(p.color ?? '#ffd57a')}"/>`);
+    parts.push(`<text x="${(p.x + 8 * scale).toFixed(1)}" y="${(p.y + 4 * scale).toFixed(1)}" fill="${escXml(p.color ?? '#ffd57a')}" font-family="Microsoft YaHei, sans-serif" font-size="${(12 * scale).toFixed(1)}">${escXml(p.text)}</text>`);
+  }
+  parts.push(`</svg>`);
+  return parts.join('\n');
+}
+
+export function buildSolveJsonExport(
+  asset: ImageAsset,
+  solution: SolveResult,
+  constellations: ProjectedConstellation[],
+  deepSky: ProjectedDeepSky[],
+  customPins: CustomSkyPin[]
+): string {
+  return JSON.stringify({
+    schema: 'astrolabe-export-v1',
+    asset: { name: asset.name, width: asset.width, height: asset.height, camera: asset.camera },
+    wcs: solution.wcs,
+    quality: solution.quality,
+    catalogAlignment: solution.catalogAlignment,
+    constellations: constellations.map(c => ({ id: c.id, name: c.name, latin: c.latin, measuredNodes: c.measuredNodes, totalNodes: c.totalNodes })),
+    deepSky: deepSky.slice(0, 200).map(d => ({ name: d.name, label: d.label, type: d.type, ra: d.ra, dec: d.dec, mag: d.magnitude })),
+    customPins
+  }, null, 2);
 }

@@ -25,6 +25,14 @@ Astrolabe application code is GPL-3.0-or-later. Dependencies retain their own li
   - GraXpert (`Steffenhir/GraXpert`, GPL-3.0-or-later): Multi-point background extraction concepts.
 - jpeg-decoder: https://github.com/image-rs/jpeg-decoder . MIT / Apache-2.0. Used for reduced-size JPEG IDCT decoding.
 - kamadak-exif: https://github.com/kamadak/exif-rs . BSD-2-Clause. Used for orientation metadata.
+- Stellarium: https://github.com/Stellarium/stellarium . GPL-2.0-or-later (compatible with GPL-3.0-or-later distribution). Offline planetarium assets prepared via `scripts/prepare-planetarium-assets.py` include:
+  - Milky Way equirectangular panorama (`textures/milkyway.png` -> `public/planetarium/milkyway.webp`), based on Axel Mellinger / ESO / Stellarium contributors.
+  - Default Hipparcos + Gaia DR3 star catalogs (`stars/hip_gaia3/stars_0..3`, packed into `public/planetarium/stars-mid.bin` and `stars-deep.bin`).
+  - Selected deep-sky object astrophotography textures (`nebulae/default/` -> `public/planetarium/dso/*.webp`, per-object credits preserved in `src/lib/data/dso-textures.json`).
+  - Moon and planet surface/ring textures (`textures/` -> `public/planetarium/planets/`).
+  - Spherical landscape panoramas (`landscapes/grossmugl`, `guereins`, `hurricane`, `ocean` -> `public/planetarium/landscapes/`).
+- satellite.js: https://github.com/shashwatak/satellite-js . MIT. Used for offline SGP4/SDP4 artificial satellite orbit propagation.
+- CelesTrak: https://celestrak.org/ . Source for bundled and on-demand refreshed artificial satellite GP/TLE orbital elements (`src/lib/data/satellites-tle.json`).
 
 The reference photo and historical WCS fixture originate from the user's local `D:\程序\星空` project. They are included for local development validation. Photo redistribution permission has not been established; replace or obtain permission before publishing those assets.
 

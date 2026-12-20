@@ -23,7 +23,10 @@ const settings: AnnotationSettings = {
   messier: true,
   caldwell: true,
   melotte: true,
-  ngcIc: true
+  ngcIc: true,
+  equatorialGrid: false,
+  eclipticEquator: false,
+  galacticPlane: false
 };
 
 describe('lazy offline object catalogues', () => {

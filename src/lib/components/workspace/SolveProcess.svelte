@@ -1,10 +1,10 @@
 <script lang="ts">
-  import { BadgeCheck, Check, Crosshair, Focus, LoaderCircle, ScanSearch, Sparkles, Waypoints, X } from '@lucide/svelte';
+  import { BadgeCheck, Check, Crosshair, Focus, LoaderCircle, Minus, ScanSearch, Sparkles, Square, Waypoints, X } from '@lucide/svelte';
   import type { DetectedStar, JobEvent, SolveAnchor } from '$lib/types';
 
   let {
     event, elapsed, stars, anchors, imageWidth = 0, imageHeight = 0,
-    skyFraction = 1, oncancel
+    skyFraction = 1, oncancel, onhide = () => {}
   }: {
     event: JobEvent | null;
     elapsed: number;
@@ -14,6 +14,7 @@
     imageHeight?: number;
     skyFraction?: number;
     oncancel: () => void;
+    onhide?: () => void;
   } = $props();
 
   const steps = [
@@ -92,7 +93,11 @@
 <div class="solve-process" role="status" aria-live="polite" data-stage={event?.stage}>
   <div class="process-head">
     <span class="process-kicker"><span></span>PLATE SOLVING</span>
-    <button class="process-close" aria-label="取消识别" title="取消识别" onclick={oncancel}><X size={15}/></button>
+    <div class="process-head-actions">
+      <button class="process-mini" aria-label="隐藏面板（后台继续识别）" title="隐藏面板，后台继续识别" onclick={onhide}><Minus size={14}/></button>
+      <button class="process-stop-btn" aria-label="停止识别" title="立即停止本地识别" onclick={oncancel}><Square size={11}/>停止识别</button>
+      <button class="process-close" aria-label="停止并关闭识别" title="停止并关闭 PLATE SOLVING 面板" onclick={oncancel}><X size={15}/></button>
+    </div>
   </div>
   <div class="process-title-row">
     <div>

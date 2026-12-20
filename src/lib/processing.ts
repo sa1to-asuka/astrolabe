@@ -1,4 +1,4 @@
-import type { ImageAsset } from './types';
+import type { DbeSample, ImageAsset, ToneCurves } from './types';
 
 export interface ProcessingParameters {
   exposure: number;
@@ -30,6 +30,28 @@ export interface ProcessingParameters {
   milkyWay: number;
   starSize: number;
   defringe: number;
+  dbeEnabled: boolean;
+  dbeSamples: DbeSample[];
+  dbeStrength: number;
+  dbeSmoothing: number;
+  dbeMode: 'subtract' | 'divide';
+  starlessStretch: number;
+  starColorBoost: number;
+  layerView: 'combined' | 'starless' | 'starsOnly';
+  vignetteAmount: number;
+  vignetteMidpoint: number;
+  curves: ToneCurves;
+  rotateDeg: number;
+  cropRect: [number, number, number, number];
+}
+
+export function defaultToneCurves(): ToneCurves {
+  return {
+    master: [[0, 0], [1, 1]],
+    r: [[0, 0], [1, 1]],
+    g: [[0, 0], [1, 1]],
+    b: [[0, 0], [1, 1]]
+  };
 }
 
 export const defaultProcessing: ProcessingParameters = {
@@ -61,8 +83,89 @@ export const defaultProcessing: ProcessingParameters = {
   clarity: 0,
   milkyWay: 0,
   starSize: 0,
-  defringe: 0
+  defringe: 0,
+  dbeEnabled: false,
+  dbeSamples: [],
+  dbeStrength: 85,
+  dbeSmoothing: 35,
+  dbeMode: 'subtract',
+  starlessStretch: 0,
+  starColorBoost: 0,
+  layerView: 'combined',
+  vignetteAmount: 0,
+  vignetteMidpoint: 50,
+  curves: defaultToneCurves(),
+  rotateDeg: 0,
+  cropRect: [0, 0, 1, 1]
 };
+
+export function isIdentityCurve(pts: [number, number][]): boolean {
+  return pts.length <= 2 && pts.every(([x, y]) => Math.abs(x - y) < 0.004);
+}
+
+/** Fritsch-Carlson monotone cubic Hermite spline -> 256-entry Uint8Array LUT. */
+export function buildMonotoneCurveLut(rawPts: [number, number][]): Uint8Array {
+  const pts = rawPts
+    .map(([x, y]): [number, number] => [Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))])
+    .sort((a, b) => a[0] - b[0]);
+  const dedup: [number, number][] = [];
+  for (const p of pts) {
+    if (!dedup.length || Math.abs(p[0] - dedup[dedup.length - 1][0]) >= 0.001) dedup.push(p);
+  }
+  const lut = new Uint8Array(256);
+  if (dedup.length < 2) {
+    for (let i = 0; i < 256; i++) lut[i] = i;
+    return lut;
+  }
+  const n = dedup.length;
+  const dx = new Array<number>(n - 1);
+  const m = new Array<number>(n - 1);
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = Math.max(1e-5, dedup[i + 1][0] - dedup[i][0]);
+    m[i] = (dedup[i + 1][1] - dedup[i][1]) / dx[i];
+  }
+  const t = new Array<number>(n);
+  t[0] = m[0];
+  t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    t[i] = m[i - 1] * m[i] <= 0 ? 0 : 0.5 * (m[i - 1] + m[i]);
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (Math.abs(m[i]) < 1e-6) {
+      t[i] = 0;
+      t[i + 1] = 0;
+    } else {
+      const a = t[i] / m[i];
+      const b = t[i + 1] / m[i];
+      const s = a * a + b * b;
+      if (s > 9) {
+        const k = 3 / Math.sqrt(s);
+        t[i] = k * a * m[i];
+        t[i + 1] = k * b * m[i];
+      }
+    }
+  }
+  let seg = 0;
+  for (let i = 0; i < 256; i++) {
+    const x = i / 255;
+    let y: number;
+    if (x <= dedup[0][0]) y = dedup[0][1];
+    else if (x >= dedup[n - 1][0]) y = dedup[n - 1][1];
+    else {
+      while (seg + 1 < n - 1 && x > dedup[seg + 1][0]) seg++;
+      const h = dx[seg];
+      const u = Math.max(0, Math.min(1, (x - dedup[seg][0]) / h));
+      const u2 = u * u;
+      const u3 = u2 * u;
+      y = (2 * u3 - 3 * u2 + 1) * dedup[seg][1]
+        + (u3 - 2 * u2 + u) * h * t[seg]
+        + (-2 * u3 + 3 * u2) * dedup[seg + 1][1]
+        + (u3 - u2) * h * t[seg + 1];
+    }
+    lut[i] = Math.round(Math.max(0, Math.min(1, y)) * 255);
+  }
+  return lut;
+}
 
 export interface ApscDenoiseMode {
   id: 'light' | 'apsc' | 'heavy';
@@ -391,6 +494,10 @@ const finishFragmentShader = `
   uniform float u_star_size;
   uniform float u_defringe;
   uniform float u_sky_fraction;
+  uniform float u_vignette_amount;
+  uniform float u_vignette_mid;
+  uniform float u_curve_active;
+  uniform sampler2D u_curve_lut;
 
   float lum(vec3 c) { return dot(c, vec3(.2126, .7152, .0722)); }
 
@@ -538,7 +645,25 @@ const finishFragmentShader = `
     filmic.g = filmic.g <= .88 ? filmic.g : .88 + (filmic.g - .88) / (1. + (filmic.g - .88) * 2.2);
     filmic.b = filmic.b <= .88 ? filmic.b : .88 + (filmic.b - .88) / (1. + (filmic.b - .88) * 2.2);
 
-    gl_FragColor = vec4(toSrgb(clamp(filmic, 0., 1.)), 1.);
+    // Radial vignette compensation
+    if (abs(u_vignette_amount) > .5) {
+      float vr = length(v_uv - vec2(.5, .5)) / .7071;
+      float vfall = smoothstep(clamp(u_vignette_mid / 100., .1, .95) * .35, 1.05, vr);
+      float vgain = clamp(1. + (u_vignette_amount / 100.) * vfall * .85, .15, 2.2);
+      filmic *= vgain;
+    }
+
+    vec3 outSrgb = toSrgb(clamp(filmic, 0., 1.));
+    if (u_curve_active > .5) {
+      float cr = texture2D(u_curve_lut, vec2(outSrgb.r, .5)).r;
+      float cg = texture2D(u_curve_lut, vec2(outSrgb.g, .5)).g;
+      float cb = texture2D(u_curve_lut, vec2(outSrgb.b, .5)).b;
+      outSrgb.r = texture2D(u_curve_lut, vec2(cr, .5)).a;
+      outSrgb.g = texture2D(u_curve_lut, vec2(cg, .5)).a;
+      outSrgb.b = texture2D(u_curve_lut, vec2(cb, .5)).a;
+    }
+
+    gl_FragColor = vec4(clamp(outSrgb, 0., 1.), 1.);
   }
 `;
 
@@ -591,6 +716,8 @@ export class ImageRenderer {
   private readonly finishProg: WebGLProgram;
   private readonly vbo: WebGLBuffer | null;
   private readonly sourceTex: WebGLTexture;
+  private readonly curveLutTex: WebGLTexture;
+  private readonly curveData = new Uint8Array(256 * 4);
   private readonly uniforms = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>();
   private fboA: FboTarget | null = null;
   private fboB: FboTarget | null = null;
@@ -629,6 +756,22 @@ export class ImageRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+    const lutTex = gl.createTexture();
+    if (!lutTex) throw new Error('无法创建曲线纹理');
+    this.curveLutTex = lutTex;
+    for (let i = 0; i < 256; i++) {
+      this.curveData[i * 4] = i;
+      this.curveData[i * 4 + 1] = i;
+      this.curveData[i * 4 + 2] = i;
+      this.curveData[i * 4 + 3] = i;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, lutTex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.curveData);
   }
 
   private uniform(prog: WebGLProgram, name: string): WebGLUniformLocation | null {
@@ -812,6 +955,31 @@ export class ImageRenderer {
     u1f('u_star_size', params.starSize);
     u1f('u_defringe', params.defringe);
     u1f('u_sky_fraction', skyF);
+    u1f('u_vignette_amount', params.vignetteAmount);
+    u1f('u_vignette_mid', params.vignetteMidpoint);
+    const curvesActive = params.curves
+      ? !isIdentityCurve(params.curves.master)
+        || !isIdentityCurve(params.curves.r)
+        || !isIdentityCurve(params.curves.g)
+        || !isIdentityCurve(params.curves.b)
+      : false;
+    u1f('u_curve_active', curvesActive ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.curveLutTex);
+    if (curvesActive && params.curves) {
+      const lr = buildMonotoneCurveLut(params.curves.r);
+      const lg = buildMonotoneCurveLut(params.curves.g);
+      const lb = buildMonotoneCurveLut(params.curves.b);
+      const lm = buildMonotoneCurveLut(params.curves.master);
+      for (let i = 0; i < 256; i++) {
+        this.curveData[i * 4] = lr[i];
+        this.curveData[i * 4 + 1] = lg[i];
+        this.curveData[i * 4 + 2] = lb[i];
+        this.curveData[i * 4 + 3] = lm[i];
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.curveData);
+    }
+    gl.uniform1i(this.uniform(this.finishProg, 'u_curve_lut'), 1);
     gl.drawArrays(gl.TRIANGLES, 0, 6);
   }
 
@@ -847,6 +1015,7 @@ export class ImageRenderer {
     if (this.fboA) { gl.deleteFramebuffer(this.fboA.fbo); gl.deleteTexture(this.fboA.tex); }
     if (this.fboB) { gl.deleteFramebuffer(this.fboB.fbo); gl.deleteTexture(this.fboB.tex); }
     gl.deleteTexture(this.sourceTex);
+    gl.deleteTexture(this.curveLutTex);
     gl.deleteBuffer(this.vbo);
     gl.deleteProgram(this.calibProg);
     gl.deleteProgram(this.waveletProg);

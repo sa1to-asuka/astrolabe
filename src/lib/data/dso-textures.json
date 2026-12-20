@@ -1,0 +1,2614 @@
+{
+  "objects": [
+    {
+      "id": "ETACARINAE",
+      "file": "planetarium/dso/etacarinae.webp",
+      "corners": [
+        [
+          163.98,
+          -61.3168
+        ],
+        [
+          157.8101,
+          -61.2812
+        ],
+        [
+          158.143,
+          -58.3275
+        ],
+        [
+          163.7832,
+          -58.3588
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 160.9291,
+      "centerDec": -59.8541,
+      "radiusDeg": 2.0938,
+      "minResolution": 0.266,
+      "credit": "Harel Boren"
+    },
+    {
+      "id": "IC 1396",
+      "file": "planetarium/dso/ic1396.webp",
+      "corners": [
+        [
+          327.971,
+          55.789
+        ],
+        [
+          321.9393,
+          55.6675
+        ],
+        [
+          321.4078,
+          59.0535
+        ],
+        [
+          328.0314,
+          59.1846
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 324.8374,
+      "centerDec": 57.4633,
+      "radiusDeg": 2.4045,
+      "minResolution": 0.2222,
+      "credit": "Giuseppe Donatiello"
+    },
+    {
+      "id": "IC 1805",
+      "file": "planetarium/dso/ic1805.webp",
+      "corners": [
+        [
+          41.6553,
+          59.6183
+        ],
+        [
+          35.5205,
+          59.529
+        ],
+        [
+          35.0094,
+          62.6256
+        ],
+        [
+          41.7777,
+          62.7246
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 38.4907,
+      "centerDec": 61.1627,
+      "radiusDeg": 2.1973,
+      "minResolution": 0.866,
+      "credit": "Giuseppe Donatiello, post-processing: Sun Shuwei"
+    },
+    {
+      "id": "IC 1848",
+      "file": "planetarium/dso/ic1848.webp",
+      "corners": [
+        [
+          47.7714,
+          59.4179
+        ],
+        [
+          41.6553,
+          59.6183
+        ],
+        [
+          41.7777,
+          62.7246
+        ],
+        [
+          48.5162,
+          62.5005
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 44.9303,
+      "centerDec": 61.1036,
+      "radiusDeg": 2.1974,
+      "minResolution": 0.866,
+      "credit": "Giuseppe Donatiello, post-processing: Sun Shuwei"
+    },
+    {
+      "id": "IC 434",
+      "file": "planetarium/dso/ic434.webp",
+      "corners": [
+        [
+          85.9484,
+          -3.7416
+        ],
+        [
+          83.5078,
+          -3.7871
+        ],
+        [
+          83.4671,
+          -1.3472
+        ],
+        [
+          85.9007,
+          -1.3064
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 84.706,
+      "centerDec": -2.5462,
+      "radiusDeg": 1.7237,
+      "minResolution": 2.066,
+      "credit": "Manuel Peitsch, post-processing: Sun Shuwei"
+    },
+    {
+      "id": "M1",
+      "file": "planetarium/dso/m1dumont.webp",
+      "corners": [
+        [
+          83.697,
+          21.9454
+        ],
+        [
+          83.551,
+          21.9559
+        ],
+        [
+          83.5621,
+          22.0906
+        ],
+        [
+          83.7082,
+          22.0803
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 83.6296,
+      "centerDec": 22.0181,
+      "radiusDeg": 0.0959,
+      "minResolution": 0.1348,
+      "credit": "Stephane Dumont"
+    },
+    {
+      "id": "M101",
+      "file": "planetarium/dso/m101-vasey.webp",
+      "corners": [
+        [
+          211.4445,
+          54.0215
+        ],
+        [
+          210.2719,
+          54.0221
+        ],
+        [
+          210.2635,
+          54.7104
+        ],
+        [
+          211.4548,
+          54.7102
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 210.8587,
+      "centerDec": 54.3675,
+      "radiusDeg": 0.487,
+      "minResolution": 0.2169,
+      "credit": "Stellarium contributors"
+    },
+    {
+      "id": "M104",
+      "file": "planetarium/dso/m104.webp",
+      "corners": [
+        [
+          190.1291,
+          -11.7588
+        ],
+        [
+          189.8647,
+          -11.7588
+        ],
+        [
+          189.8646,
+          -11.5001
+        ],
+        [
+          190.1288,
+          -11.5001
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 189.9968,
+      "centerDec": -11.6295,
+      "radiusDeg": 0.1831,
+      "minResolution": 0.1554,
+      "credit": "Adam Block/Mount Lemmon SkyCenter/University of Arizona & Ngc1535, post-processing: Sun Shuwei"
+    },
+    {
+      "id": "M11",
+      "file": "planetarium/dso/m11.webp",
+      "corners": [
+        [
+          -77.098,
+          -6.3738
+        ],
+        [
+          -77.3252,
+          -6.3825
+        ],
+        [
+          -77.3339,
+          -6.1567
+        ],
+        [
+          -77.1068,
+          -6.1481
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 282.784,
+      "centerDec": -6.2653,
+      "radiusDeg": 0.1598,
+      "minResolution": 0.2259,
+      "credit": "Grasslands Observatory"
+    },
+    {
+      "id": "M13",
+      "file": "planetarium/dso/m13.webp",
+      "corners": [
+        [
+          250.6992,
+          36.2385
+        ],
+        [
+          250.1458,
+          36.2355
+        ],
+        [
+          250.1402,
+          36.6821
+        ],
+        [
+          250.6964,
+          36.6854
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 250.4204,
+      "centerDec": 36.4607,
+      "radiusDeg": 0.3159,
+      "minResolution": 0.2169,
+      "credit": "Starhopper"
+    },
+    {
+      "id": "M16",
+      "file": "planetarium/dso/m16.webp",
+      "corners": [
+        [
+          275.6711,
+          -14.2988
+        ],
+        [
+          274.2266,
+          -14.7144
+        ],
+        [
+          273.803,
+          -13.3131
+        ],
+        [
+          275.2407,
+          -12.8992
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 274.7353,
+      "centerDec": -13.8075,
+      "radiusDeg": 1.0329,
+      "minResolution": 0.266,
+      "credit": "Sun Gang"
+    },
+    {
+      "id": "M17",
+      "file": "planetarium/dso/m17.webp",
+      "corners": [
+        [
+          275.4221,
+          -16.5786
+        ],
+        [
+          274.7231,
+          -16.3399
+        ],
+        [
+          274.9727,
+          -15.6695
+        ],
+        [
+          275.6695,
+          -15.9082
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 275.1969,
+      "centerDec": -16.1244,
+      "radiusDeg": 0.5034,
+      "minResolution": 0.266,
+      "credit": "Dylan O'Donnell"
+    },
+    {
+      "id": "M20",
+      "file": "planetarium/dso/m20.webp",
+      "corners": [
+        [
+          270.8906,
+          -23.2528
+        ],
+        [
+          270.2961,
+          -23.2424
+        ],
+        [
+          270.309,
+          -22.6959
+        ],
+        [
+          270.9014,
+          -22.7064
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 270.5993,
+      "centerDec": -22.9747,
+      "radiusDeg": 0.3866,
+      "minResolution": 0.2346,
+      "credit": "Hewholooks"
+    },
+    {
+      "id": "M22",
+      "file": "planetarium/dso/m22.webp",
+      "corners": [
+        [
+          279.343,
+          -24.1185
+        ],
+        [
+          278.8634,
+          -24.1179
+        ],
+        [
+          278.8642,
+          -23.6772
+        ],
+        [
+          279.344,
+          -23.6795
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 279.1036,
+      "centerDec": -23.8985,
+      "radiusDeg": 0.3114,
+      "minResolution": 0.266,
+      "credit": "Hewholooks"
+    },
+    {
+      "id": "M27",
+      "file": "planetarium/dso/m27dumont.webp",
+      "corners": [
+        [
+          -60.0221,
+          22.6538
+        ],
+        [
+          -60.1725,
+          22.6505
+        ],
+        [
+          -60.1762,
+          22.789
+        ],
+        [
+          -60.025,
+          22.7931
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 299.901,
+      "centerDec": 22.7216,
+      "radiusDeg": 0.0988,
+      "minResolution": 0.0835,
+      "credit": "Stephane Dumont"
+    },
+    {
+      "id": "M3",
+      "file": "planetarium/dso/m3.webp",
+      "corners": [
+        [
+          205.8042,
+          28.154
+        ],
+        [
+          205.2979,
+          28.1532
+        ],
+        [
+          205.2956,
+          28.5993
+        ],
+        [
+          205.8037,
+          28.6005
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 205.5504,
+      "centerDec": 28.377,
+      "radiusDeg": 0.3158,
+      "minResolution": 0.2169,
+      "credit": "Stellarium contributors"
+    },
+    {
+      "id": "M31",
+      "file": "planetarium/dso/m31.webp",
+      "corners": [
+        [
+          12.6537,
+          39.8284
+        ],
+        [
+          8.9795,
+          39.6673
+        ],
+        [
+          8.6791,
+          42.4868
+        ],
+        [
+          12.5152,
+          42.6567
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 10.7069,
+      "centerDec": 41.1751,
+      "radiusDeg": 2.0014,
+      "minResolution": 2.4594,
+      "credit": "LEE ang HG731GZ"
+    },
+    {
+      "id": "M33",
+      "file": "planetarium/dso/m33.webp",
+      "corners": [
+        [
+          24.5389,
+          30.5842
+        ],
+        [
+          23.3977,
+          29.7536
+        ],
+        [
+          22.426,
+          30.7322
+        ],
+        [
+          23.5697,
+          31.5705
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 23.4831,
+      "centerDec": 30.6623,
+      "radiusDeg": 0.9119,
+      "minResolution": 0.2169,
+      "credit": "HG731GZ"
+    },
+    {
+      "id": "M4",
+      "file": "planetarium/dso/m4.webp",
+      "corners": [
+        [
+          246.3099,
+          -26.8894
+        ],
+        [
+          245.5092,
+          -26.8946
+        ],
+        [
+          245.503,
+          -26.1781
+        ],
+        [
+          246.2991,
+          -26.1719
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 245.9053,
+      "centerDec": -26.5341,
+      "radiusDeg": 0.5068,
+      "minResolution": 0.266,
+      "credit": "Starhopper"
+    },
+    {
+      "id": "M42",
+      "file": "planetarium/dso/m42.webp",
+      "corners": [
+        [
+          86.083,
+          -7.122
+        ],
+        [
+          82.8645,
+          -7.5215
+        ],
+        [
+          82.4686,
+          -4.3286
+        ],
+        [
+          85.6746,
+          -3.9321
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 84.2727,
+      "centerDec": -5.7283,
+      "radiusDeg": 2.2779,
+      "minResolution": 0.266,
+      "credit": "HG731GZ"
+    },
+    {
+      "id": "M44",
+      "file": "planetarium/dso/m44.webp",
+      "corners": [
+        [
+          130.5426,
+          19.0194
+        ],
+        [
+          129.3201,
+          19.0839
+        ],
+        [
+          129.3875,
+          20.2393
+        ],
+        [
+          130.6182,
+          20.1733
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 129.9671,
+      "centerDec": 19.63,
+      "radiusDeg": 0.8191,
+      "minResolution": 0.9194,
+      "credit": "Giuseppe Donatiello"
+    },
+    {
+      "id": "M45",
+      "file": "planetarium/dso/pleiades.webp",
+      "corners": [
+        [
+          57.8101,
+          23.9301
+        ],
+        [
+          56.4627,
+          23.0651
+        ],
+        [
+          55.5068,
+          24.2933
+        ],
+        [
+          56.8609,
+          25.1672
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 56.6601,
+      "centerDec": 24.1161,
+      "radiusDeg": 1.0668,
+      "minResolution": 1.4475,
+      "credit": "HG731GZ"
+    },
+    {
+      "id": "M5",
+      "file": "planetarium/dso/m5.webp",
+      "corners": [
+        [
+          229.8962,
+          1.818
+        ],
+        [
+          229.3815,
+          1.8198
+        ],
+        [
+          229.3832,
+          2.3343
+        ],
+        [
+          229.898,
+          2.333
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 229.6397,
+      "centerDec": 2.0763,
+      "radiusDeg": 0.364,
+      "minResolution": 0.266,
+      "credit": "Starhopper"
+    },
+    {
+      "id": "M51",
+      "file": "planetarium/dso/m51-vasey.webp",
+      "corners": [
+        [
+          202.6985,
+          47.0004
+        ],
+        [
+          202.15,
+          47.0807
+        ],
+        [
+          202.267,
+          47.4546
+        ],
+        [
+          202.819,
+          47.374
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 202.4836,
+      "centerDec": 47.2278,
+      "radiusDeg": 0.2704,
+      "minResolution": 0.2169,
+      "credit": "Stellarium contributors"
+    },
+    {
+      "id": "M57",
+      "file": "planetarium/dso/m57dumont.webp",
+      "corners": [
+        [
+          -76.5675,
+          33.011
+        ],
+        [
+          -76.6245,
+          32.997
+        ],
+        [
+          -76.6411,
+          33.0455
+        ],
+        [
+          -76.584,
+          33.059
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 283.3957,
+      "centerDec": 33.0281,
+      "radiusDeg": 0.0354,
+      "minResolution": 0.0532,
+      "credit": "Stephane Dumont"
+    },
+    {
+      "id": "M6",
+      "file": "planetarium/dso/m6.webp",
+      "corners": [
+        [
+          -94.6498,
+          -32.5023
+        ],
+        [
+          -95.212,
+          -32.5211
+        ],
+        [
+          -95.2327,
+          -32.047
+        ],
+        [
+          -94.6735,
+          -32.0283
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 265.058,
+      "centerDec": -32.275,
+      "radiusDeg": 0.3355,
+      "minResolution": 0.4746,
+      "credit": "Grasslands Observatory"
+    },
+    {
+      "id": "M63",
+      "file": "planetarium/dso/m63-vasey.webp",
+      "corners": [
+        [
+          199.0209,
+          41.865
+        ],
+        [
+          198.724,
+          41.9983
+        ],
+        [
+          198.9032,
+          42.2193
+        ],
+        [
+          199.2014,
+          42.0856
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 198.9624,
+      "centerDec": 42.0422,
+      "radiusDeg": 0.1827,
+      "minResolution": 0.2169,
+      "credit": "Stellarium contributors"
+    },
+    {
+      "id": "M64",
+      "file": "planetarium/dso/m64.webp",
+      "corners": [
+        [
+          194.2789,
+          21.5887
+        ],
+        [
+          194.0805,
+          21.5882
+        ],
+        [
+          194.0802,
+          21.7729
+        ],
+        [
+          194.279,
+          21.773
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 194.1796,
+      "centerDec": 21.6807,
+      "radiusDeg": 0.1306,
+      "minResolution": 0.2222,
+      "credit": "Adam Block/Mount Lemmon SkyCenter/University of Arizona"
+    },
+    {
+      "id": "M7",
+      "file": "planetarium/dso/m7.webp",
+      "corners": [
+        [
+          268.7988,
+          -35.0611
+        ],
+        [
+          268.1445,
+          -35.0608
+        ],
+        [
+          268.1464,
+          -34.5258
+        ],
+        [
+          268.7967,
+          -34.5259
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 268.4716,
+      "centerDec": -34.7938,
+      "radiusDeg": 0.3787,
+      "minResolution": 0.2191,
+      "credit": "ESO, post-processing: Sun Shuwei"
+    },
+    {
+      "id": "M78",
+      "file": "planetarium/dso/m78.webp",
+      "corners": [
+        [
+          87.4427,
+          -0.5844
+        ],
+        [
+          86.0792,
+          -0.5344
+        ],
+        [
+          86.1292,
+          0.8286
+        ],
+        [
+          87.4924,
+          0.7787
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 86.7859,
+      "centerDec": 0.1221,
+      "radiusDeg": 0.9647,
+      "minResolution": 0.6169,
+      "credit": "Stellarium contributors"
+    },
+    {
+      "id": "M8",
+      "file": "planetarium/dso/m8.webp",
+      "corners": [
+        [
+          272.9501,
+          -25.1911
+        ],
+        [
+          270.2975,
+          -25.3538
+        ],
+        [
+          270.1469,
+          -22.9536
+        ],
+        [
+          272.7492,
+          -22.7959
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 271.5359,
+      "centerDec": -24.0792,
+      "radiusDeg": 1.7,
+      "minResolution": 1.4122,
+      "credit": "Dylan O'Donnell"
+    },
+    {
+      "id": "M81",
+      "file": "planetarium/dso/m81.webp",
+      "corners": [
+        [
+          149.5567,
+          68.8259
+        ],
+        [
+          148.2393,
+          68.8276
+        ],
+        [
+          148.2298,
+          69.3029
+        ],
+        [
+          149.5748,
+          69.3014
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 148.9002,
+      "centerDec": 69.0657,
+      "radiusDeg": 0.3364,
+      "minResolution": 0.2169,
+      "credit": "Stellarium contributors"
+    },
+    {
+      "id": "M82",
+      "file": "planetarium/dso/m82-vasey.webp",
+      "corners": [
+        [
+          149.3695,
+          69.518
+        ],
+        [
+          148.5644,
+          69.5024
+        ],
+        [
+          148.5144,
+          69.7835
+        ],
+        [
+          149.3291,
+          69.7995
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 148.9443,
+      "centerDec": 69.6513,
+      "radiusDeg": 0.1994,
+      "minResolution": 0.1905,
+      "credit": "Plover Hill Observatory"
+    },
+    {
+      "id": "M83",
+      "file": "planetarium/dso/m83.webp",
+      "corners": [
+        [
+          204.4444,
+          -30.0319
+        ],
+        [
+          204.0712,
+          -30.0323
+        ],
+        [
+          204.0714,
+          -29.7091
+        ],
+        [
+          204.4435,
+          -29.7088
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 204.2576,
+      "centerDec": -29.8707,
+      "radiusDeg": 0.2285,
+      "minResolution": 0.2166,
+      "credit": "TRAPPIST/E. Jehin/ESO"
+    },
+    {
+      "id": "M92",
+      "file": "planetarium/dso/m92.webp",
+      "corners": [
+        [
+          259.4591,
+          43.0027
+        ],
+        [
+          259.1217,
+          43.0009
+        ],
+        [
+          259.1182,
+          43.2473
+        ],
+        [
+          259.4568,
+          43.2493
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 259.289,
+      "centerDec": 43.1252,
+      "radiusDeg": 0.1745,
+      "minResolution": 0.266,
+      "credit": "Hewholooks"
+    },
+    {
+      "id": "M97",
+      "file": "planetarium/dso/m97dumont.webp",
+      "corners": [
+        [
+          168.9254,
+          54.9504
+        ],
+        [
+          168.5863,
+          54.8934
+        ],
+        [
+          168.4859,
+          55.088
+        ],
+        [
+          168.8264,
+          55.1453
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 168.706,
+      "centerDec": 55.0194,
+      "radiusDeg": 0.1436,
+      "minResolution": 0.2028,
+      "credit": "Stephane Dumont"
+    },
+    {
+      "id": "N1042",
+      "file": "planetarium/dso/n1042.webp",
+      "corners": [
+        [
+          40.418,
+          -8.3044
+        ],
+        [
+          40.2111,
+          -8.6081
+        ],
+        [
+          39.9036,
+          -8.4026
+        ],
+        [
+          40.1112,
+          -8.0988
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 40.161,
+      "centerDec": -8.3535,
+      "radiusDeg": 0.2594,
+      "minResolution": 0.266,
+      "credit": "Adam Block/Mount Lemmon SkyCenter/University of Arizona"
+    },
+    {
+      "id": "NGC 1499",
+      "file": "planetarium/dso/n1499.webp",
+      "corners": [
+        [
+          62.0851,
+          34.5972
+        ],
+        [
+          58.2295,
+          34.6213
+        ],
+        [
+          58.1822,
+          37.7877
+        ],
+        [
+          62.1935,
+          37.7646
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 60.1726,
+      "centerDec": 36.2088,
+      "radiusDeg": 2.2422,
+      "minResolution": 0.266,
+      "credit": "Zhao Jingna"
+    },
+    {
+      "id": "NGC 2244",
+      "file": "planetarium/dso/n2244.webp",
+      "corners": [
+        [
+          99.0401,
+          4.4594
+        ],
+        [
+          97.5523,
+          3.9357
+        ],
+        [
+          97.0246,
+          5.4202
+        ],
+        [
+          98.5161,
+          5.9412
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 98.0333,
+      "centerDec": 4.9396,
+      "radiusDeg": 1.1136,
+      "minResolution": 0.266,
+      "credit": "Keesscherer"
+    },
+    {
+      "id": "NGC 2264",
+      "file": "planetarium/dso/n2264.webp",
+      "corners": [
+        [
+          101.9569,
+          7.4362
+        ],
+        [
+          97.4181,
+          7.5785
+        ],
+        [
+          97.5169,
+          12.1697
+        ],
+        [
+          102.1149,
+          12.0417
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 99.7517,
+      "centerDec": 9.8142,
+      "radiusDeg": 3.2261,
+      "minResolution": 0.866,
+      "credit": "Giuseppe Donatiello, post-processing: Sun Shuwei"
+    },
+    {
+      "id": "NGC 2392",
+      "file": "planetarium/dso/n2392-vasey.webp",
+      "corners": [
+        [
+          112.3173,
+          20.872
+        ],
+        [
+          112.2535,
+          20.8905
+        ],
+        [
+          112.273,
+          20.9502
+        ],
+        [
+          112.337,
+          20.9317
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 112.2952,
+      "centerDec": 20.9111,
+      "radiusDeg": 0.0443,
+      "minResolution": 0.2169,
+      "credit": "Stellarium contributors"
+    },
+    {
+      "id": "NGC 2403",
+      "file": "planetarium/dso/n2403-vasey.webp",
+      "corners": [
+        [
+          114.757,
+          65.4278
+        ],
+        [
+          113.8498,
+          65.3942
+        ],
+        [
+          113.762,
+          65.7714
+        ],
+        [
+          114.6815,
+          65.8053
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 114.2626,
+      "centerDec": 65.6004,
+      "radiusDeg": 0.268,
+      "minResolution": 0.2169,
+      "credit": "Stellarium contributors"
+    },
+    {
+      "id": "NGC 253",
+      "file": "planetarium/dso/n253.webp",
+      "corners": [
+        [
+          12.1021,
+          -25.5076
+        ],
+        [
+          11.6454,
+          -25.5079
+        ],
+        [
+          11.6454,
+          -25.0947
+        ],
+        [
+          12.1015,
+          -25.0947
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 11.8736,
+      "centerDec": -25.3014,
+      "radiusDeg": 0.2922,
+      "minResolution": 0.4958,
+      "credit": "HG731GZ"
+    },
+    {
+      "id": "NGC 4565",
+      "file": "planetarium/dso/n4565.webp",
+      "corners": [
+        [
+          189.2138,
+          25.8117
+        ],
+        [
+          188.8672,
+          25.8117
+        ],
+        [
+          188.8672,
+          26.1233
+        ],
+        [
+          189.2138,
+          26.1233
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 189.0405,
+      "centerDec": 25.9676,
+      "radiusDeg": 0.2205,
+      "minResolution": 0.2222,
+      "credit": "Ken Crawford"
+    },
+    {
+      "id": "NGC 5128",
+      "file": "planetarium/dso/n5128.webp",
+      "corners": [
+        [
+          201.7664,
+          -43.2767
+        ],
+        [
+          201.0071,
+          -43.2769
+        ],
+        [
+          201.0107,
+          -42.7245
+        ],
+        [
+          201.7629,
+          -42.7243
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 201.3868,
+      "centerDec": -43.0012,
+      "radiusDeg": 0.3908,
+      "minResolution": 0.2166,
+      "credit": "ESO"
+    },
+    {
+      "id": "NGC 5139",
+      "file": "planetarium/dso/n5139.webp",
+      "corners": [
+        [
+          202.4709,
+          -47.9968
+        ],
+        [
+          200.9161,
+          -48.0071
+        ],
+        [
+          200.9191,
+          -46.9631
+        ],
+        [
+          202.4449,
+          -46.9523
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 201.6878,
+      "centerDec": -47.4824,
+      "radiusDeg": 0.7386,
+      "minResolution": 0.266,
+      "credit": "Jose Mtanous"
+    },
+    {
+      "id": "NGC 6334",
+      "file": "planetarium/dso/n6334.webp",
+      "corners": [
+        [
+          260.4757,
+          -36.5544
+        ],
+        [
+          258.9799,
+          -36.5579
+        ],
+        [
+          258.986,
+          -35.3563
+        ],
+        [
+          260.4592,
+          -35.3521
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 259.7252,
+      "centerDec": -35.9575,
+      "radiusDeg": 0.85,
+      "minResolution": 0.2222,
+      "credit": "Dylan O'Donnell"
+    },
+    {
+      "id": "NGC 6357",
+      "file": "planetarium/dso/n6357.webp",
+      "corners": [
+        [
+          262.5646,
+          -35.1127
+        ],
+        [
+          260.3463,
+          -35.1206
+        ],
+        [
+          260.3619,
+          -33.3049
+        ],
+        [
+          262.5344,
+          -33.3015
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 261.4518,
+      "centerDec": -34.2148,
+      "radiusDeg": 1.2841,
+      "minResolution": 0.2222,
+      "credit": "Dylan O'Donnell"
+    },
+    {
+      "id": "NGC 6543",
+      "file": "planetarium/dso/n6543.webp",
+      "corners": [
+        [
+          269.839,
+          66.5544
+        ],
+        [
+          269.4398,
+          66.5541
+        ],
+        [
+          269.4379,
+          66.713
+        ],
+        [
+          269.8396,
+          66.7132
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 269.6391,
+      "centerDec": 66.6338,
+      "radiusDeg": 0.1123,
+      "minResolution": 2.1216,
+      "credit": "Adam Block/Mount Lemmon SkyCenter/University of Arizona"
+    },
+    {
+      "id": "NGC 6888",
+      "file": "planetarium/dso/n6888.webp",
+      "corners": [
+        [
+          303.2366,
+          38.1884
+        ],
+        [
+          302.8589,
+          38.1891
+        ],
+        [
+          302.8589,
+          38.4857
+        ],
+        [
+          303.238,
+          38.4855
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 303.0481,
+      "centerDec": 38.3373,
+      "radiusDeg": 0.21,
+      "minResolution": 4.65,
+      "credit": "Jschulman555"
+    },
+    {
+      "id": "NGC 6946",
+      "file": "planetarium/dso/n6946dumont.webp",
+      "corners": [
+        [
+          -51.2027,
+          60.014
+        ],
+        [
+          -51.5591,
+          60.1122
+        ],
+        [
+          -51.362,
+          60.2901
+        ],
+        [
+          -51.0043,
+          60.1915
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 308.718,
+      "centerDec": 60.1521,
+      "radiusDeg": 0.1437,
+      "minResolution": 0.2034,
+      "credit": "Stephane Dumont"
+    },
+    {
+      "id": "NGC 6960",
+      "file": "planetarium/dso/n6960.webp",
+      "corners": [
+        [
+          315.8752,
+          29.5222
+        ],
+        [
+          311.7748,
+          28.1769
+        ],
+        [
+          310.11,
+          31.7295
+        ],
+        [
+          314.3417,
+          33.1323
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 313.0254,
+      "centerDec": 30.6593,
+      "radiusDeg": 2.7151,
+      "minResolution": 0.266,
+      "credit": "Jose A Mtanous"
+    },
+    {
+      "id": "NGC 7000",
+      "file": "planetarium/dso/n7000.webp",
+      "corners": [
+        [
+          316.7411,
+          41.8383
+        ],
+        [
+          311.1343,
+          42.0255
+        ],
+        [
+          311.1982,
+          46.2025
+        ],
+        [
+          317.2162,
+          45.9995
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 314.0725,
+      "centerDec": 44.0533,
+      "radiusDeg": 2.9545,
+      "minResolution": 0.2066,
+      "credit": "Adam Block/Steward Observatory/University of Arizona"
+    },
+    {
+      "id": "NGC 7023",
+      "file": "planetarium/dso/n7023.webp",
+      "corners": [
+        [
+          316.9048,
+          67.5776
+        ],
+        [
+          313.8861,
+          67.5771
+        ],
+        [
+          313.8056,
+          68.7265
+        ],
+        [
+          316.9812,
+          68.7269
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 315.3944,
+      "centerDec": 68.1592,
+      "radiusDeg": 0.8139,
+      "minResolution": 2.1216,
+      "credit": "NASA"
+    },
+    {
+      "id": "NGC 7293",
+      "file": "planetarium/dso/n7293.webp",
+      "corners": [
+        [
+          337.6491,
+          -21.0648
+        ],
+        [
+          337.1525,
+          -21.0649
+        ],
+        [
+          337.1528,
+          -20.6016
+        ],
+        [
+          337.6478,
+          -20.6015
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 337.4005,
+      "centerDec": -20.8334,
+      "radiusDeg": 0.3278,
+      "minResolution": 0.2169,
+      "credit": "Dylan O'Donnell"
+    },
+    {
+      "id": "NGC 869",
+      "file": "planetarium/dso/n869-884spano.webp",
+      "corners": [
+        [
+          36.2464,
+          56.6371
+        ],
+        [
+          34.2082,
+          56.4965
+        ],
+        [
+          33.9144,
+          57.6168
+        ],
+        [
+          36.01425,
+          57.7618
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 35.0958,
+      "centerDec": 57.1324,
+      "radiusDeg": 0.8003,
+      "minResolution": 1.1316,
+      "credit": "Maxime Spano"
+    },
+    {
+      "id": "NGC 891",
+      "file": "planetarium/dso/n891.webp",
+      "corners": [
+        [
+          35.8009,
+          42.2267
+        ],
+        [
+          35.4773,
+          42.2273
+        ],
+        [
+          35.4767,
+          42.4668
+        ],
+        [
+          35.8012,
+          42.4666
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 35.639,
+      "centerDec": 42.347,
+      "radiusDeg": 0.1697,
+      "minResolution": 2.1216,
+      "credit": "Hewholooks"
+    },
+    {
+      "id": "SMC",
+      "file": "planetarium/dso/smc-ha.webp",
+      "corners": [
+        [
+          19.5555,
+          -72.3864
+        ],
+        [
+          13.7721,
+          -74.3258
+        ],
+        [
+          7.6161,
+          -72.4873
+        ],
+        [
+          13.4414,
+          -70.729
+        ]
+      ],
+      "texCoords": [
+        [
+          0,
+          0
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ],
+        [
+          0,
+          1
+        ]
+      ],
+      "centerRa": 13.5964,
+      "centerDec": -72.5269,
+      "radiusDeg": 1.801,
+      "minResolution": 0.266,
+      "credit": "Dylan O'Donnell"
+    }
+  ]
+}

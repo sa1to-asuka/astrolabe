@@ -1,7 +1,7 @@
 {
   "name": "astrolabe",
   "private": true,
-  "version": "0.6.2",
+  "version": "1.0.0",
   "type": "module",
   "license": "GPL-3.0-or-later",
   "scripts": {
@@ -20,6 +20,7 @@
     "bits-ui": "^2.24.1",
     "clsx": "^2.1.1",
     "motion": "^12.23.0",
+    "satellite.js": "^6.0.2",
     "svelte": "^5.43.0",
     "tailwind-merge": "^3.3.1",
     "tailwind-variants": "^3.3.1"

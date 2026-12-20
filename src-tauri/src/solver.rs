@@ -130,6 +130,7 @@ pub(crate) fn run_solver(app: tauri::AppHandle, asset: ImageAsset, id: String, t
     drop(file); drop(image); drop(gray);
     let output_log=folder.join("solver.log"); let stderr_log=folder.join("stderr.log");
     let matching_log=folder.join("matching.log");let matching_errors=folder.join("matching-error.log");
+    if cancelled.lock().map_err(|_|lock_error())?.contains(&id) { return Err("识别已取消".into()); }
     let output=fs::File::create(&output_log).map_err(|e|e.to_string())?; let stderr=fs::File::create(&stderr_log).map_err(|e|e.to_string())?;
     // Only fixed shell code executes. All user/file paths are positional arguments converted by cygpath.
     const SCRIPT: &str = r#"export PATH=/usr/lib/astrometry/bin:/usr/bin:/bin
@@ -191,6 +192,7 @@ exec /usr/lib/astrometry/bin/solve-field.exe --overwrite --no-plots --no-fits2fi
         return Err(format!("未找到可靠的星野解。请选用星点清晰的广角照片，或裁去较大地景。详细日志：{}",folder.join("failure.log").display()));
     }
     emit_data(&app,&id,"refining","正在用实测星点做局部畸变校准，消除广角镜头偏差…",start,Some(detected_stars.clone()),None);
+    if cancelled.lock().map_err(|_|lock_error())?.contains(&id) { return Err("识别已取消".into()); }
     let mut wcs=read_wcs(&folder.join("solved.wcs"),solve_width,solve_height)?;
     wcs.resize_to(asset.width,asset.height);
     let refinement=analyze(&folder.join("solved.corr"),&mut wcs,[solve_width,solve_height]);
@@ -207,15 +209,23 @@ exec /usr/lib/astrometry/bin/solve-field.exe --overwrite --no-plots --no-fits2fi
 pub(crate) async fn solve_image(app: tauri::AppHandle,state:State<'_,Workspace>,asset_id:String,job_id:String,timeout_secs:u64,sky_fraction:f64)->Result<SolveResult,String> {
     Uuid::parse_str(&job_id).map_err(|_|"无效任务编号".to_string())?;
     let asset=state.assets.lock().map_err(|_|lock_error())?.get(&asset_id).cloned().ok_or("照片尚未导入，请重新选择照片")?;
-    {let mut active=state.active.lock().map_err(|_|lock_error())?; if !active.is_empty(){return Err("已有识别任务正在运行".into());} active.insert(job_id.clone());}
-    let active=state.active.clone(); let cancelled=state.cancelled.clone();let worker_id=job_id.clone();let cancel_cleanup=cancelled.clone();
+    let active=state.active.clone(); let cancelled=state.cancelled.clone();
+    {
+        let canc=cancelled.lock().map_err(|_|lock_error())?;
+        let mut act=active.lock().map_err(|_|lock_error())?;
+        act.retain(|id| !canc.contains(id));
+        if !act.is_empty(){return Err("已有识别任务正在运行，请先停止当前识别".into());}
+        act.insert(job_id.clone());
+    }
+    let worker_id=job_id.clone();let cancel_cleanup=cancelled.clone();
     let result=tauri::async_runtime::spawn_blocking(move||run_solver(app,asset,worker_id,timeout_secs.clamp(10,180),sky_fraction.clamp(0.3,1.0),cancelled)).await.map_err(|e|e.to_string());
     active.lock().map_err(|_|lock_error())?.remove(&job_id);cancel_cleanup.lock().map_err(|_|lock_error())?.remove(&job_id);
     result?
 }
 #[tauri::command]
 pub(crate) fn cancel_job(state:State<'_,Workspace>,job_id:String)->Result<(),String> {
-    if state.active.lock().map_err(|_|lock_error())?.contains(&job_id) || Uuid::parse_str(&job_id).is_ok() {
+    let is_active = state.active.lock().map_err(|_|lock_error())?.contains(&job_id);
+    if is_active || Uuid::parse_str(&job_id).is_ok() {
         state.cancelled.lock().map_err(|_|lock_error())?.insert(job_id);
     }
     Ok(())

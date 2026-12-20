@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { apscDenoiseModes, defaultProcessing, processingPresets, processingShaders } from './processing';
+import {
+  apscDenoiseModes,
+  buildMonotoneCurveLut,
+  defaultProcessing,
+  processingPresets,
+  processingShaders
+} from './processing';
 
 describe('astro processing presets', () => {
   it('keeps default parameters completely neutral', () => {
@@ -47,6 +53,18 @@ describe('astro processing presets', () => {
       for (const word of reserved) {
         expect(stripped, `${name} shader reserved keyword '${word}'`).not.toMatch(new RegExp(`\\b${word}\\b`));
       }
+    }
+  });
+
+  it('builds monotonic Fritsch-Carlson cubic spline curve LUT without overshoot', () => {
+    const lut = buildMonotoneCurveLut([[0, 0], [0.25, 0.42], [0.75, 0.88], [1, 1]]);
+    expect(lut.length).toBe(256);
+    expect(lut[0]).toBe(0);
+    expect(lut[255]).toBe(255);
+    expect(lut[64]).toBeGreaterThan(95);
+    expect(lut[64]).toBeLessThan(120);
+    for (let i = 1; i < 256; i++) {
+      expect(lut[i]).toBeGreaterThanOrEqual(lut[i - 1]);
     }
   });
 });

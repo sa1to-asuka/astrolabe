@@ -32,7 +32,10 @@
     { key: 'messier', label: '梅西耶天体', note: '按焦距、视场与星等筛选', icon: Ellipsis, minimum: 30, reason: '焦距需大于 30mm' },
     { key: 'caldwell', label: '科德韦尔天体', note: '按焦距、视场与星等筛选', icon: Ellipsis, minimum: 30, reason: '焦距需大于 30mm' },
     { key: 'melotte', label: '梅洛特天体', note: '按焦距、视场与星等筛选', icon: Ellipsis, minimum: 30, reason: '焦距需大于 30mm' },
-    { key: 'ngcIc', label: 'NGC / IC 天体', note: '按焦距、视场与星等筛选', icon: Crosshair, minimum: 100, reason: '焦距需大于 100mm' }
+    { key: 'ngcIc', label: 'NGC / IC 天体', note: '按焦距、视场与星等筛选', icon: Crosshair, minimum: 100, reason: '焦距需大于 100mm' },
+    { key: 'equatorialGrid', label: '赤道坐标网格', note: 'J2000 RA / Dec 经纬参考线与刻度', icon: Compass, minimum: 0, reason: '' },
+    { key: 'eclipticEquator', label: '黄道与天赤道', note: '标注黄道面与天球赤道弧线', icon: Orbit, minimum: 0, reason: '' },
+    { key: 'galacticPlane', label: '银道面与银心', note: '描绘银河脊线与人马座 A* 方向', icon: Sparkles, minimum: 0, reason: '' }
   ] as const;
 
   const allKeys = [...standard.map(s => s.key), ...extended.map(e => e.key)] as (keyof AnnotationSettings)[];
@@ -85,7 +88,7 @@
     {/each}
   </div>
 
-  <div class="annotation-divider"><span>深空与中国星官</span><i></i></div>
+  <div class="annotation-divider"><span>深空、星官与坐标参考线</span><i></i></div>
   <div class="annotation-group annotation-group-extended">
     {#each extended as item}
       {@const Icon = item.icon}

@@ -1,0 +1,79 @@
+{
+  "landscapes": [
+    {
+      "id": "grossmugl",
+      "name": "暗夜绿洲 (Grossmugl)",
+      "subtitle": "奥地利暗夜保护区开阔山野",
+      "file": "planetarium/landscapes/grossmugl.webp",
+      "topAlt": 11.25,
+      "bottomAlt": -90.0,
+      "azOffsetDeg": 0,
+      "groundRgb": [
+        26,
+        36,
+        26
+      ],
+      "source": "Stellarium / Grossmugl"
+    },
+    {
+      "id": "guereins",
+      "name": "法国草甸 (Guereins)",
+      "subtitle": "Stellarium 经典牧场树林地景",
+      "file": "planetarium/landscapes/guereins.webp",
+      "topAlt": 24.0,
+      "bottomAlt": -45.0,
+      "azOffsetDeg": 15,
+      "groundRgb": [
+        30,
+        44,
+        24
+      ],
+      "source": "Stellarium / Guereins"
+    },
+    {
+      "id": "hurricane",
+      "name": "高原雪山 (Hurricane)",
+      "subtitle": "奥林匹克国家公园雪岭全景",
+      "file": "planetarium/landscapes/hurricane.webp",
+      "topAlt": 22.0,
+      "bottomAlt": -17.5,
+      "azOffsetDeg": 0,
+      "groundRgb": [
+        26,
+        34,
+        40
+      ],
+      "source": "Stellarium / Hurricane"
+    },
+    {
+      "id": "ocean",
+      "name": "开阔海面 (Ocean)",
+      "subtitle": "零遮挡海平面观星地景",
+      "file": "planetarium/landscapes/ocean.webp",
+      "topAlt": 0.3,
+      "bottomAlt": -50.0,
+      "azOffsetDeg": 0,
+      "groundRgb": [
+        12,
+        28,
+        46
+      ],
+      "source": "Stellarium / Ocean"
+    },
+    {
+      "id": "alpine",
+      "name": "极简山脊 (Alpine)",
+      "subtitle": "程序化多层光影山脉轮廓",
+      "file": null,
+      "topAlt": 1.3,
+      "bottomAlt": -90,
+      "azOffsetDeg": 0,
+      "groundRgb": [
+        28,
+        43,
+        34
+      ],
+      "source": "Astrolabe Procedural"
+    }
+  ]
+}

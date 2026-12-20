@@ -1,15 +1,19 @@
 <script lang="ts">
   import type {
-    AnnotationSettings, AnnotationStyle, DetectedStar, ImageAsset, JobStage,
-    ProjectedChineseAsterism, ProjectedConstellation, ProjectedDeepSky, ProjectedPlanet,
+    AnnotationSettings, AnnotationStyle, CustomSkyPin, DetectedStar, ImageAsset, JobStage,
+    PixelPoint, ProjectedChineseAsterism, ProjectedConstellation, ProjectedDeepSky, ProjectedPlanet,
     ProjectedSeasonalPattern, ProjectedStar, SolveAnchor
   } from '$lib/types';
+  import type { GridLine, ReferenceCurvesResult } from '$lib/sky-grid';
+  import { buildConstellationCard, buildDeepSkyCard, buildPlanetCard, buildStarCard, type CelestialCardInfo } from '$lib/celestial-info';
   import { placeStarLabel, type LabelBox, type LabelPlacement } from '$lib/label-layout';
 
   let {
     asset, constellations, brightStars, deepSky = [], seasonalPatterns = [], chineseAsterisms = [], planets = [],
     hidden, selected, style, settings, skyFraction,
-    previewStars = [], anchors = [], displayScale = 1, processStage = null
+    previewStars = [], anchors = [], displayScale = 1, processStage = null,
+    gridLines = [], referenceCurves = null, customPins = [], rulerPoints = [], rulerLabel = '',
+    oninspect, onpinselect
   }: {
     asset: ImageAsset;
     constellations: ProjectedConstellation[];
@@ -27,6 +31,13 @@
     anchors?: SolveAnchor[];
     displayScale?: number;
     processStage?: JobStage | null;
+    gridLines?: GridLine[];
+    referenceCurves?: ReferenceCurvesResult | null;
+    customPins?: CustomSkyPin[];
+    rulerPoints?: PixelPoint[];
+    rulerLabel?: string;
+    oninspect?: (card: CelestialCardInfo) => void;
+    onpinselect?: (pin: CustomSkyPin) => void;
   } = $props();
 
   const visible = $derived(constellations.filter(constellation => !hidden.includes(constellation.id)));
@@ -677,7 +688,9 @@
             {/each}{/if}
           {/if}
           {#if settings.constellationNames && constellation.label.y <= skyHeight}
-            <g class="constellation-label">
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <g class="constellation-label" style={oninspect ? 'pointer-events:auto;cursor:pointer' : ''} onclick={() => oninspect?.(buildConstellationCard(constellation))}>
               <text
                 x={constellation.label.x} y={constellation.label.y - 12 * scale}
                 fill={style.color} text-anchor="middle"
@@ -691,6 +704,66 @@
       {/each}
     </g>
 
+    {#if settings.equatorialGrid && gridLines.length}
+      <g class="equatorial-grid-layer" opacity="0.42">
+        {#each gridLines as line}
+          <polyline
+            fill="none"
+            stroke="#8cb8cc"
+            stroke-width={Math.max(0.65 * scale, 0.7 / screen)}
+            stroke-dasharray={line.axis === 'ra' ? `${4 / screen} ${4 / screen}` : undefined}
+            points={line.points.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
+          />
+          {#if line.labelPoint}
+            <text
+              x={line.labelPoint.x + 4 / screen}
+              y={line.labelPoint.y - 4 / screen}
+              fill="#a8d1e2"
+              font-size={Math.max(10 * scale, 9.5 / screen)}
+              filter="url(#label-shadow)"
+            >{line.label}</text>
+          {/if}
+        {/each}
+      </g>
+    {/if}
+
+    {#if referenceCurves}
+      <g class="reference-curves-layer">
+        {#each referenceCurves.curves as curve}
+          {#if (curve.id === 'galactic' && settings.galacticPlane) || (curve.id !== 'galactic' && settings.eclipticEquator)}
+            {#each curve.paths as seg}
+              <polyline
+                fill="none"
+                stroke={curve.color}
+                stroke-width={Math.max(1.2 * scale, 1.35 / screen)}
+                stroke-dasharray={curve.id === 'equator' ? `${6 / screen} ${5 / screen}` : undefined}
+                points={seg.map(p => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ')}
+              />
+            {/each}
+            {#if curve.paths[0]?.length}
+              {@const mid = curve.paths[0][Math.floor(curve.paths[0].length * 0.5)]}
+              <text
+                x={mid.x}
+                y={mid.y - 6 / screen}
+                fill={curve.color}
+                font-size={Math.max(11 * scale, 10.5 / screen)}
+                filter="url(#label-shadow)"
+                text-anchor="middle"
+              >{curve.label}</text>
+            {/if}
+          {/if}
+        {/each}
+        {#if settings.galacticPlane && referenceCurves.galacticCenter}
+          {@const gc = referenceCurves.galacticCenter}
+          <g>
+            <circle cx={gc.x} cy={gc.y} r={Math.max(6 * scale, 6 / screen)} fill="none" stroke="#d9b4ff" stroke-width={Math.max(1.2 * scale, 1.3 / screen)}/>
+            <circle cx={gc.x} cy={gc.y} r={Math.max(2 * scale, 2.2 / screen)} fill="#eedcff"/>
+            <text x={gc.x + 8 / screen} y={gc.y + 4 / screen} fill="#e5c8ff" font-size={Math.max(11 * scale, 10.5 / screen)} filter="url(#label-shadow)">银心 Sgr A*</text>
+          </g>
+        {/if}
+      </g>
+    {/if}
+
     {#if showStarLayer}
       <g class="bright-star-layer" opacity={Math.max(.72, style.opacity)}>
         {#each brightStars as star}
@@ -700,7 +773,9 @@
             {@const chinesePlacement = chineseStarLabels.get(key)}
             {@const designationPlacement = designationStarLabels.get(key)}
             {#if visibleStarKeys.has(key)}
-              <g>
+              <!-- svelte-ignore a11y_click_events_have_key_events -->
+              <!-- svelte-ignore a11y_no_static_element_interactions -->
+              <g style={oninspect ? 'pointer-events:auto;cursor:pointer' : ''} onclick={() => oninspect?.(buildStarCard(star))}>
                 <circle
                   cx={point.x} cy={point.y} r={Math.max((1.15 + (6.0 - star.mag) * .52) * scale, 1.15 / screen)}
                   fill="none" stroke={style.color} stroke-width={Math.max(.75 * scale, .6 / screen)}
@@ -727,6 +802,61 @@
             {/if}
           {/if}
         {/each}
+      </g>
+    {/if}
+
+    {#if oninspect}
+      <g class="inspect-hit-targets" style="pointer-events:auto">
+        {#each deepSky as dso}
+          {#if dso.y <= skyHeight}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <circle cx={dso.x} cy={dso.y} r={Math.max(10 * scale, 12 / screen)} fill="transparent" style="cursor:pointer" onclick={() => oninspect?.(buildDeepSkyCard(dso))}><title>{dso.label}</title></circle>
+          {/if}
+        {/each}
+        {#each planets as p}
+          {#if p.y <= skyHeight}
+            <!-- svelte-ignore a11y_click_events_have_key_events -->
+            <!-- svelte-ignore a11y_no_static_element_interactions -->
+            <circle cx={p.x} cy={p.y} r={Math.max(12 * scale, 14 / screen)} fill="transparent" style="cursor:pointer" onclick={() => oninspect?.(buildPlanetCard(p))}><title>{p.label}</title></circle>
+          {/if}
+        {/each}
+      </g>
+    {/if}
+
+    {#if customPins.length}
+      <g class="custom-pins-layer" style="pointer-events:auto">
+        {#each customPins as pin (pin.id)}
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <g style="cursor:pointer" onclick={() => onpinselect?.(pin)}>
+            <circle cx={pin.x} cy={pin.y} r={Math.max(4.5 * scale, 5 / screen)} fill={pin.color ?? '#ffd57a'} stroke="#0b1014" stroke-width={1.5 / screen}/>
+            <text x={pin.x + 8 / screen} y={pin.y + 4 / screen} fill={pin.color ?? '#ffd57a'} font-size={Math.max(12 * scale, 12 / screen)} filter="url(#label-shadow)">{pin.text}</text>
+          </g>
+        {/each}
+      </g>
+    {/if}
+
+    {#if rulerPoints.length}
+      <g class="ruler-layer">
+        {#each rulerPoints as rp}
+          <circle cx={rp.x} cy={rp.y} r={Math.max(4.5 * scale, 5 / screen)} fill="#7fe3ff" stroke="#081016" stroke-width={1.5 / screen}/>
+        {/each}
+        {#if rulerPoints.length === 2}
+          {@const p1 = rulerPoints[0]}
+          {@const p2 = rulerPoints[1]}
+          <line x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} stroke="#7fe3ff" stroke-width={Math.max(1.5 * scale, 1.8 / screen)} stroke-dasharray={`${6 / screen} ${4 / screen}`}/>
+          {#if rulerLabel}
+            <text
+              x={(p1.x + p2.x) * 0.5}
+              y={(p1.y + p2.y) * 0.5 - 8 / screen}
+              fill="#e4f9ff"
+              font-size={Math.max(13 * scale, 12.5 / screen)}
+              text-anchor="middle"
+              filter="url(#label-shadow)"
+            >{rulerLabel}</text>
+          {/if}
+        {/if}
       </g>
     {/if}
   </g>

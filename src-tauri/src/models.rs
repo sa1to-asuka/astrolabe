@@ -40,6 +40,8 @@ pub(crate) struct ImageAsset {
     pub(crate) cache_hit: bool,
     #[serde(default)]
     pub(crate) cache_version: u8,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) kind: Option<String>,
     #[serde(default)]
     pub(crate) camera: CameraMetadata,
 }

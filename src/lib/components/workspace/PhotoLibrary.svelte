@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Plus, X, FileImage, Compass, ArrowUpRight, Check, LoaderCircle, Camera, Sparkles } from '@lucide/svelte';
+  import { Plus, X, FileImage, Compass, ArrowUpRight, Check, LoaderCircle, Camera, Sparkles, FolderOpen } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { assetUrl } from '$lib/backend';
   import type { ImageAsset } from '$lib/types';
@@ -7,7 +7,7 @@
 
   let {
     assets, activeId, solvedIds = [], loading, busy, exporting, exampleMode,
-    onimport, onselect, onclose, onexample
+    onimport, onimportFolder, onselect, onclose, onclearAll, onexample
   }: {
     assets: ImageAsset[];
     activeId: string;
@@ -17,10 +17,45 @@
     exporting: boolean;
     exampleMode: boolean;
     onimport: () => void;
+    onimportFolder?: (preferRaw: boolean) => void;
     onselect: (id: string) => void;
     onclose: (id: string) => void;
+    onclearAll?: () => void;
     onexample: () => void;
   } = $props();
+
+  let preferRawDedup = $state(true);
+  let activeGroup = $state('__all__');
+
+  function groupKeyFor(item: ImageAsset): string {
+    const c = item.camera;
+    if (!c) return '无 EXIF';
+    if (c.focalLengthMm) return `${Math.round(c.focalLengthMm)}mm`;
+    if (c.lens) return c.lens;
+    if (c.model) return c.model;
+    return '无 EXIF';
+  }
+
+  const groupBuckets = $derived.by(() => {
+    const map = new Map<string, number>();
+    for (const item of assets) {
+      const k = groupKeyFor(item);
+      map.set(k, (map.get(k) ?? 0) + 1);
+    }
+    return [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+  });
+
+  $effect(() => {
+    if (activeGroup !== '__all__' && !groupBuckets.some(([k]) => k === activeGroup)) {
+      activeGroup = '__all__';
+    }
+  });
+
+  const visibleAssets = $derived(
+    activeGroup === '__all__'
+      ? assets
+      : assets.filter(item => groupKeyFor(item) === activeGroup)
+  );
 
   const appVersion = manifest.version;
   const activeAsset = $derived(assets.find(a => a.id === activeId) ?? null);
@@ -62,15 +97,50 @@
 
 <aside class="library">
   <div class="panel-heading"><span>照片库</span><span class="tiny-label">WORKSPACE</span></div>
-  <Button variant="outline" class="import-button" onclick={onimport} disabled={busy || loading || exporting}>
-    {#if loading}<LoaderCircle class="spin" size={16}/>{:else}<Plus size={16}/>{/if}
-    {loading ? '正在读取照片…' : '导入照片'}<kbd>Ctrl O</kbd>
-  </Button>
-  <div class="section-caption">工作区照片<span>{String(assets.length).padStart(2, '0')}</span></div>
+  <div class="lib-import-row">
+    <Button variant="outline" class="import-button" title="导入单张或多张照片 (Ctrl+O)" onclick={onimport} disabled={busy || loading || exporting}>
+      {#if loading}<LoaderCircle class="spin" size={15}/>{:else}<Plus size={15}/>{/if}
+      <span>{loading ? '读取中…' : '导入照片'}</span>
+    </Button>
+    {#if onimportFolder}
+      <button class="lib-folder-btn" title="递归导入整个文件夹并记住它，下次启动自动检查新增照片（支持 RAW/JPG/FITS）" disabled={busy || loading || exporting} onclick={() => onimportFolder?.(preferRawDedup)}>
+        <FolderOpen size={14}/>
+        <span>文件夹</span>
+      </button>
+    {/if}
+  </div>
+  {#if onimportFolder}
+    <div class="lib-dedup-row">
+      <label title="同目录同名同时有 RAW 和 JPG 时自动跳过 JPG">
+        <input type="checkbox" bind:checked={preferRawDedup}/>
+        <span>RAW+JPG 去重</span>
+      </label>
+      <kbd>Ctrl+O</kbd>
+    </div>
+  {/if}
+  <div class="section-caption">
+    <span class="section-caption-label">工作区照片</span>
+    <span class="section-caption-actions">
+      {#if assets.length > 1 && onclearAll && !busy}
+        <button class="lib-clear-btn" onclick={onclearAll}>清空</button>
+      {/if}
+      <b>{String(assets.length).padStart(2, '0')}</b>
+    </span>
+  </div>
 
-  {#if assets.length}
+  {#if assets.length > 0}
+    {#if groupBuckets.length > 1}
+      <div class="lib-filter-row">
+        <select class="lib-group-select" bind:value={activeGroup} aria-label="按焦段分组筛选">
+          <option value="__all__">全部照片 ({assets.length})</option>
+          {#each groupBuckets as [label, count]}
+            <option value={label}>{label} ({count} 张)</option>
+          {/each}
+        </select>
+      </div>
+    {/if}
     <div class="asset-list">
-      {#each assets as item, index (item.id)}
+      {#each visibleAssets as item, index (item.id)}
         {@const isActive = item.id === activeId}
         {@const isSolved = solvedIds.includes(item.id)}
         <div
@@ -102,8 +172,8 @@
           </div>
           <div class="asset-name" title={item.name}>{item.name}</div>
           <div class="asset-meta">
-            {item.width} × {item.height}
-            <span>{badgeLabel(item)}</span>
+            <span>{item.width} × {item.height}</span>
+            <span class="asset-badge">{badgeLabel(item)}</span>
           </div>
           {#if isActive && item.importMs !== undefined}
             <div class="import-timing">
@@ -124,14 +194,16 @@
   {:else}
     <div class="library-empty">
       <FileImage size={25} strokeWidth={1}/>
-      <span>导入 JPG、PNG、TIFF<br/>或 NEF 等相机 RAW</span>
+      <span>导入 JPG、PNG、TIFF<br/>或 NEF 等相机 RAW / FITS</span>
     </div>
   {/if}
 
-  <div class="library-bottom">
-    <div class="tip-icon"><Compass size={18} strokeWidth={1.3}/></div>
-    <p>照片始终留在本机。<br/>为你拍下的星空找到名字。</p>
-    <button onclick={onexample} disabled={busy || loading || exporting}>探索示例照片<ArrowUpRight size={14}/></button>
+  <div class:compact={assets.length > 0} class="library-bottom">
+    {#if assets.length === 0}
+      <div class="tip-icon"><Compass size={18} strokeWidth={1.3}/></div>
+      <p>照片始终留在本机。<br/>为你拍下的星空找到名字。</p>
+    {/if}
+    <button onclick={onexample} disabled={busy || loading || exporting}>探索示例照片<ArrowUpRight size={13}/></button>
     <div class="library-foot">ASTROLABE<span>v{appVersion}</span></div>
   </div>
 </aside>

@@ -1,20 +1,24 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import {
-    AlignCenter, ArrowUpRight, CheckCircle2, Download, Layers3, LoaderCircle,
-    Plus, ScanLine, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, Upload, X, XCircle
+    AlignCenter, ArrowUpRight, CheckCircle2, Download, Eye, Layers3, LoaderCircle,
+    Paintbrush, Plus, Save, ScanLine, ShieldCheck, SlidersHorizontal, Sparkles, Trash2, Upload, X, XCircle
   } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { Switch } from '$lib/components/ui/switch';
   import * as backend from '$lib/backend';
   import { defaultProcessing } from '$lib/processing';
   import { renderQuickStack } from '$lib/stack-preview';
+  import StackBlinkModal from './StackBlinkModal.svelte';
+  import HorizonMaskCanvas from './HorizonMaskCanvas.svelte';
   import type {
     FrameAlignmentReport,
     ImageAsset,
+    MasterFrameRecord,
     StackMethod,
     StackProgressEvent,
-    StackResult
+    StackResult,
+    SubframeQuality
   } from '$lib/types';
 
   let {
@@ -57,6 +61,23 @@
   let drizzle2x = $state(false);
   let useRawLinear = $state(true);
   let fullResolution = $state(false);
+  let freezeForeground = $state(false);
+  let editingMask = $state(false);
+  let skyMask = $state<{ width: number; height: number; data: number[] } | null>(null);
+  let maskFeatherPx = $state(14);
+  let trailDecay = $state(0.94);
+  let rejectStreaks = $state(true);
+
+  let scoring = $state(false);
+  let qualities = $state<SubframeQuality[]>([]);
+  let minScoreThreshold = $state(45);
+  let blinkOpen = $state(false);
+
+  let masterFrames = $state<MasterFrameRecord[]>([]);
+  let selectedMasterDark = $state('');
+  let selectedMasterFlat = $state('');
+  let selectedMasterBias = $state('');
+  let savingMaster = $state('');
 
   let stackResult = $state<StackResult | null>(null);
   let browserPreviewUrl = $state('');
@@ -68,6 +89,9 @@
       (stackResult?.reports ?? []).map(report => [report.assetId, report])
     )
   );
+  const qualityById = $derived(
+    new Map<string, SubframeQuality>(qualities.map(q => [q.assetId, q]))
+  );
   const previewSrc = $derived(
     stackResult ? backend.assetUrl(stackResult.asset.previewPath) : browserPreviewUrl
   );
@@ -75,11 +99,70 @@
   $effect(() => {
     if (!activeAsset || activeAsset.id === lastAssetId) return;
     lastAssetId = activeAsset.id;
-    if (activeAsset.kind === 'stacked') return;
-    if (!frames.some(frame => frame.asset.id === activeAsset.id)) {
-      frames = [...frames, { asset: activeAsset, enabled: true }];
-    }
+    untrack(() => {
+      if (activeAsset.kind === 'stacked') return;
+      if (!frames.some(frame => frame.asset.id === activeAsset.id)) {
+        frames = [...frames, { asset: activeAsset, enabled: true }];
+      }
+    });
   });
+
+  async function runQualityScoring() {
+    if (!frames.length || scoring || !backend.desktop) return;
+    scoring = true;
+    error = '';
+    message = '正在并行分析各帧星点数、FWHM 清晰度与拖线圆度…';
+    try {
+      const list = await backend.analyzeSubframes(frames.map(f => f.asset.id), skyFraction);
+      qualities = list;
+      const keepCount = list.filter(q => q.recommendedKeep).length;
+      message = `质量评分完成：建议保留 ${keepCount}/${list.length} 帧（可打开 Blink 看片或按分数剔除）`;
+    } catch (cause) {
+      error = String(cause);
+    } finally {
+      scoring = false;
+    }
+  }
+
+  function applyScoreThreshold(minScore: number) {
+    minScoreThreshold = minScore;
+    if (!qualities.length) return;
+    const map = new Map(qualities.map(q => [q.assetId, q]));
+    frames = frames.map(f => {
+      const q = map.get(f.asset.id);
+      return q ? { ...f, enabled: q.score >= minScore && q.recommendedKeep ? true : q.score >= minScore } : f;
+    });
+  }
+
+  function toggleFrameEnabled(id: string) {
+    frames = frames.map(f => (f.asset.id === id ? { ...f, enabled: !f.enabled } : f));
+  }
+
+  async function refreshMasters() {
+    if (!backend.desktop) return;
+    try {
+      masterFrames = await backend.listMasterFrames();
+    } catch { /* ignore */ }
+  }
+
+  async function saveCurrentAsMaster(kind: 'dark' | 'flat' | 'bias') {
+    const list = kind === 'dark' ? darks : kind === 'flat' ? flats : biases;
+    if (!list.length || savingMaster) return;
+    savingMaster = kind;
+    try {
+      const label = `${kind.toUpperCase()} · ${list.length}帧 · ${list[0].camera?.iso ? `ISO${list[0].camera.iso}` : ''}`;
+      const rec = await backend.saveMasterFrame(kind, list.map(x => x.id), label, useRawLinear);
+      await refreshMasters();
+      if (kind === 'dark') selectedMasterDark = rec.id;
+      else if (kind === 'flat') selectedMasterFlat = rec.id;
+      else selectedMasterBias = rec.id;
+      message = `已归档主校准帧：${rec.name}`;
+    } catch (cause) {
+      error = String(cause);
+    } finally {
+      savingMaster = '';
+    }
+  }
 
   async function addFrames() {
     if (stacking) return;
@@ -190,7 +273,17 @@
         drizzle2x,
         skyFraction,
         useRawLinear,
-        fullResolution
+        fullResolution,
+        freezeForeground: freezeForeground && alignStars && method !== 'maximum' && method !== 'cometTrail',
+        skyMaskWidth: skyMask?.width ?? 0,
+        skyMaskHeight: skyMask?.height ?? 0,
+        skyMask: freezeForeground && skyMask ? skyMask.data : undefined,
+        maskFeatherPx,
+        trailDecay,
+        rejectStreaks,
+        masterDarkId: selectedMasterDark || null,
+        masterFlatId: selectedMasterFlat || null,
+        masterBiasId: selectedMasterBias || null
       });
       stackResult = res;
       progress = 100;
@@ -243,6 +336,7 @@
       );
     }
     if (!backend.desktop) return;
+    void refreshMasters();
     let disposed = false;
     let unlisten: (() => void) | undefined;
     void import('@tauri-apps/api/event').then(async ({ listen }) => {
@@ -279,7 +373,14 @@
   <div class="stack-stage">
     {#if frames.length || previewSrc}
       <div class="stack-preview">
-        {#if previewSrc}
+        {#if editingMask && enabledFrames[0]}
+          <HorizonMaskCanvas
+            asset={enabledFrames[0].asset}
+            skyFraction={skyFraction > 0.95 ? 0.72 : skyFraction}
+            onMaskChange={m => (skyMask = m)}
+            onDone={() => (editingMask = false)}
+          />
+        {:else if previewSrc}
           <img src={previewSrc} alt="堆栈输出预览"/>
           {#if stackResult}
             <div class="stack-handoff-bar">
@@ -317,21 +418,44 @@
     <div class="filmstrip-head">
       <span>亮场序列 <b>{frames.length}</b></span>
       <div class="filmstrip-actions">
+        {#if backend.desktop && frames.length >= 2}
+          <button onclick={runQualityScoring} disabled={scoring || stacking}>
+            {#if scoring}<LoaderCircle class="spin" size={12}/>{:else}<Sparkles size={12}/>{/if}智能评分
+          </button>
+        {/if}
+        {#if frames.length >= 1}
+          <button onclick={() => (blinkOpen = true)} disabled={stacking}><Eye size={12}/>Blink 看片</button>
+        {/if}
+        {#if qualities.length}
+          <label class="stack-quality-bar" title="自动剔除低于该分数的帧">
+            ≥{Math.round(minScoreThreshold)}分
+            <input type="range" min="10" max="90" step="5" value={minScoreThreshold} oninput={e => applyScoreThreshold(Number(e.currentTarget.value))}/>
+          </label>
+        {/if}
         {#if loadableWorkspaceAssets.length >= 2}
           <button onclick={loadAllFromWorkspace} disabled={stacking}><Layers3 size={12}/>载入照片库全部 ({loadableWorkspaceAssets.length})</button>
         {/if}
         <button onclick={addFrames} disabled={importing || stacking}><Plus size={12}/>添加亮场</button>
         {#if frames.length && !stacking}
-          <button onclick={() => { frames = []; stackResult = null; browserPreviewUrl = ''; }}>清空</button>
+          <button onclick={() => { frames = []; qualities = []; stackResult = null; browserPreviewUrl = ''; skyMask = null; }}>清空</button>
         {/if}
       </div>
     </div>
     <div class="frame-list">
       {#each frames as frame, index (frame.asset.id)}
         {@const report = reportById.get(frame.asset.id)}
+        {@const qual = qualityById.get(frame.asset.id)}
         <article class:disabled={!frame.enabled} class:rejected={report && !report.accepted}>
           <img src={backend.assetUrl(frame.asset.thumbPath ?? frame.asset.previewPath)} alt={frame.asset.name} loading="lazy" decoding="async"/>
           <span class="frame-index">{String(index + 1).padStart(2, '0')}</span>
+          {#if qual}
+            <span
+              class={`frame-score-badge ${qual.score >= 70 ? '' : qual.score >= 45 ? 'warn' : 'bad'}`}
+              title={`${qual.starCount}星 · FWHM ${qual.medianFwhmPx.toFixed(2)}px · 圆度 ${qual.medianEccentricity.toFixed(2)}${qual.rejectReason ? ' · ' + qual.rejectReason : ''}`}
+            >
+              {Math.round(qual.score)}分
+            </span>
+          {/if}
           {#if report}
             <span class:ok={report.accepted} class="frame-diag" title={report.reason || `匹配 ${report.matchedStars} 星 · RMS ${report.rmsPx.toFixed(2)} px`}>
               {#if report.isReference}基准
@@ -384,7 +508,23 @@
           <span>最大值（星轨）</span>
           <small>叠加明亮像素轨迹，配合关闭配准使用</small>
         </button>
+        <button class:active={method === 'cometTrail'} onclick={() => { method = 'cometTrail'; alignStars = false; }}>
+          <span>彗星渐隐星轨</span>
+          <small>平滑拖尾渐隐，自带飞机/卫星闪光剔除</small>
+        </button>
       </div>
+      {#if method === 'cometTrail' || method === 'maximum'}
+        <div class="toggle-row" style="margin-top:8px">
+          <span>剔除单帧飞机/卫星闪光</span>
+          <Switch bind:checked={rejectStreaks} size="sm" disabled={stacking}/>
+        </div>
+        {#if method === 'cometTrail'}
+          <label class="processing-slider stack-sigma-slider">
+            <span>拖尾渐隐系数<b>{trailDecay.toFixed(2)}</b></span>
+            <input type="range" min="0.80" max="0.99" step="0.01" bind:value={trailDecay} disabled={stacking}/>
+          </label>
+        {/if}
+      {/if}
       {#if method === 'winsorized' || method === 'sigmaClip'}
         <label class="processing-slider stack-sigma-slider">
           <span>裁剪阈值 (σ)<b>{sigmaThreshold.toFixed(1)} σ</b></span>
@@ -399,6 +539,21 @@
       <div class="toggle-row"><span>2× Drizzle 超采样</span><Switch bind:checked={drizzle2x} size="sm" disabled={stacking}/></div>
       <div class="toggle-row"><span>RAW 16-bit 线性去马赛克</span><Switch bind:checked={useRawLinear} size="sm" disabled={stacking}/></div>
       <div class="toggle-row"><span>原生全分辨率输出</span><Switch bind:checked={fullResolution} size="sm" disabled={stacking}/></div>
+      {#if alignStars && method !== 'maximum' && method !== 'cometTrail'}
+        <div class="toggle-row"><span>地景冻结融合 (双堆栈)</span><Switch bind:checked={freezeForeground} size="sm" disabled={stacking}/></div>
+        {#if freezeForeground}
+          <div style="display:flex;align-items:center;gap:6px;margin-top:6px">
+            <Button size="sm" variant="outline" disabled={!enabledFrames.length || stacking} onclick={() => (editingMask = !editingMask)}>
+              <Paintbrush size={12}/>{editingMask ? '关闭蒙版编辑' : skyMask ? '修改天空蒙版' : '涂抹天空蒙版'}
+            </Button>
+            <small style="color:#8594a2;font-size:10px">{skyMask ? '已自定义' : '按地平线默认'}</small>
+          </div>
+          <label class="processing-slider stack-sigma-slider">
+            <span>地平线羽化半径<b>{maskFeatherPx}px</b></span>
+            <input type="range" min="0" max="48" step="2" bind:value={maskFeatherPx} disabled={stacking}/>
+          </label>
+        {/if}
+      {/if}
     </section>
 
     <section>
@@ -423,6 +578,33 @@
           {#if biases.length}<button class="cal-clear" title="清空偏置" onclick={e => { e.stopPropagation(); biases = []; }}><X size={10}/></button>{/if}
         </div>
       </div>
+      {#if backend.desktop && (darks.length || flats.length || biases.length)}
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:8px">
+          {#if darks.length}<button class="proc-mini-btn" disabled={!!savingMaster} onclick={() => saveCurrentAsMaster('dark')}><Save size={11}/>归档暗场</button>{/if}
+          {#if flats.length}<button class="proc-mini-btn" disabled={!!savingMaster} onclick={() => saveCurrentAsMaster('flat')}><Save size={11}/>归档平场</button>{/if}
+          {#if biases.length}<button class="proc-mini-btn" disabled={!!savingMaster} onclick={() => saveCurrentAsMaster('bias')}><Save size={11}/>归档偏置</button>{/if}
+        </div>
+      {/if}
+      {#if masterFrames.length}
+        <div class="master-lib-list">
+          {#each masterFrames as mf (mf.id)}
+            {@const isSel = (mf.kind === 'dark' && selectedMasterDark === mf.id) || (mf.kind === 'flat' && selectedMasterFlat === mf.id) || (mf.kind === 'bias' && selectedMasterBias === mf.id)}
+            <div class:selected={isSel} class="master-chip">
+              <button style="flex:1;text-align:left" onclick={() => {
+                if (mf.kind === 'dark') selectedMasterDark = selectedMasterDark === mf.id ? '' : mf.id;
+                else if (mf.kind === 'flat') selectedMasterFlat = selectedMasterFlat === mf.id ? '' : mf.id;
+                else selectedMasterBias = selectedMasterBias === mf.id ? '' : mf.id;
+              }}>{mf.kind.toUpperCase()} · {mf.name}</button>
+              <button title="删除主校准帧" onclick={async () => {
+                masterFrames = await backend.deleteMasterFrame(mf.id);
+                if (selectedMasterDark === mf.id) selectedMasterDark = '';
+                if (selectedMasterFlat === mf.id) selectedMasterFlat = '';
+                if (selectedMasterBias === mf.id) selectedMasterBias = '';
+              }}><Trash2 size={11}/></button>
+            </div>
+          {/each}
+        </div>
+      {/if}
     </section>
 
     <section class="engine-card ready-card">
@@ -443,5 +625,14 @@
     <small>{fullResolution ? '全分辨率可能需要较长时间与内存' : '当前为 ≤2400px 快速堆栈，可随时开启全分辨率'}<ArrowUpRight size={10}/></small>
   </div>
 </aside>
+
+{#if blinkOpen && frames.length}
+  <StackBlinkModal
+    {frames}
+    qualities={qualityById}
+    onToggleEnabled={toggleFrameEnabled}
+    onClose={() => (blinkOpen = false)}
+  />
+{/if}
 
 {#if error}<div class="error-toast" role="alert"><span>{error}</span><button onclick={() => error = ''}><X size={14}/></button></div>{/if}

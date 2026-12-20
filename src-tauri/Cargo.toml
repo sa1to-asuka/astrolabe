@@ -1,6 +1,6 @@
 [package]
 name = "astrolabe"
-version = "0.6.2"
+version = "1.0.0"
 description = "Offline wide-field astrophotography workbench"
 authors = ["Astrolabe contributors"]
 edition = "2021"

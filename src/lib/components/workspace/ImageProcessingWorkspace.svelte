@@ -1,27 +1,30 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import {
-    Aperture, ArrowLeftRight, ArrowUpRight, Check, Cpu, Download, Droplets, Expand,
-    ImagePlus, LoaderCircle, Minus, Plus, Redo2, RotateCcw, ScanLine, SlidersHorizontal,
-    Sparkles, SunMedium, Telescope, Undo2, WandSparkles, X
+    Aperture, ArrowLeftRight, ArrowUpRight, Check, Cpu, Crop, Download, Droplets, Expand,
+    ImagePlus, Layers3, LoaderCircle, Minus, Plus, Redo2, RotateCcw, Save, ScanLine, SlidersHorizontal,
+    Sparkles, SunMedium, Telescope, Trash2, Undo2, WandSparkles, X
   } from '@lucide/svelte';
   import { Button } from '$lib/components/ui/button';
   import { Switch } from '$lib/components/ui/switch';
   import * as backend from '$lib/backend';
   import {
-    apscDenoiseModes, defaultProcessing, ImageRenderer, processingPresets, renderProcessedDataUrl,
+    apscDenoiseModes, defaultProcessing, defaultToneCurves, ImageRenderer, processingPresets, renderProcessedDataUrl,
     type ApscDenoiseMode, type ProcessingParameters
   } from '$lib/processing';
-  import type { DenoiseMetrics, DenoiseProgressEvent, ImageAsset } from '$lib/types';
+  import ToneCurveEditor from './ToneCurveEditor.svelte';
+  import type { DenoiseMetrics, DenoiseProgressEvent, ImageAsset, UserPreset } from '$lib/types';
 
   let {
     asset,
+    workspaceAssets = [],
     skyFraction = 1,
     onimport,
     onclose,
     oncreated
   }: {
     asset: ImageAsset | null;
+    workspaceAssets?: ImageAsset[];
     skyFraction?: number;
     onimport: () => void;
     onclose: () => void;
@@ -58,12 +61,21 @@
   let rustPreviewPath = $state('');
   let rustDenoisedBasePath = $state('');
   let rustSourcePath = $state('');
+  let rustDbeBgPath = $state('');
   let rustPreviewMs = $state(0);
   let rustMetrics = $state<DenoiseMetrics | null>(null);
   let usedRawLinear = $state(false);
   let appliedDenoiseSig = $state('');
   let appliedToneSig = $state('');
   let loadedWebglUrl = '';
+
+  let editingDbe = $state(false);
+  let showDbeModel = $state(false);
+  let generatingDbe = $state(false);
+  let showCropGuide = $state(false);
+  let batchExporting = $state(false);
+  let userPresets = $state<UserPreset[]>([]);
+  let newPresetName = $state('');
 
   let exporting = $state(false);
   let committing = $state(false);
@@ -101,7 +113,17 @@
       p.lightPollution,
       p.scnr,
       p.defringe,
-      p.bgOffset
+      p.bgOffset,
+      p.dbeEnabled,
+      p.dbeSamples,
+      p.dbeStrength,
+      p.dbeSmoothing,
+      p.dbeMode,
+      p.starlessStretch,
+      p.starColorBoost,
+      p.layerView,
+      p.rotateDeg,
+      p.cropRect
     ]);
   }
 
@@ -124,7 +146,10 @@
       p.vibrance,
       p.clarity,
       p.milkyWay,
-      p.starSize
+      p.starSize,
+      p.vignetteAmount,
+      p.vignetteMidpoint,
+      p.curves
     ]);
   }
 
@@ -227,7 +252,20 @@
   ] as const;
 
   function cloneParams(p: ProcessingParameters): ProcessingParameters {
-    return { ...p, bgOffset: [...p.bgOffset] as [number, number, number] };
+    return {
+      ...p,
+      bgOffset: [...p.bgOffset] as [number, number, number],
+      dbeSamples: (p.dbeSamples ?? []).map(s => ({ ...s })),
+      curves: p.curves
+        ? {
+            master: p.curves.master.map(pt => [pt[0], pt[1]] as [number, number]),
+            r: p.curves.r.map(pt => [pt[0], pt[1]] as [number, number]),
+            g: p.curves.g.map(pt => [pt[0], pt[1]] as [number, number]),
+            b: p.curves.b.map(pt => [pt[0], pt[1]] as [number, number])
+          }
+        : defaultToneCurves(),
+      cropRect: p.cropRect ? ([...p.cropRect] as [number, number, number, number]) : [0, 0, 1, 1]
+    };
   }
 
   /** Build WebGL parameter snapshot so desktop pre-denoise/post-denoise layering never doubles or loses denoising. */
@@ -326,6 +364,9 @@
     rustPreviewPath = '';
     rustDenoisedBasePath = '';
     rustSourcePath = '';
+    rustDbeBgPath = '';
+    showDbeModel = false;
+    editingDbe = false;
     rustMetrics = null;
     appliedDenoiseSig = '';
     appliedToneSig = '';
@@ -455,6 +496,118 @@
     window.setTimeout(() => (toast = ''), 3200);
   }
 
+  async function refreshUserPresets() {
+    userPresets = await backend.listUserPresets().catch(() => []);
+  }
+
+  async function saveCustomPreset() {
+    const name = newPresetName.trim();
+    if (!name) {
+      notify('请输入自定义预设名称');
+      return;
+    }
+    const list = await backend.saveUserPreset({
+      id: '',
+      name,
+      description: '自定义参数预设',
+      createdAt: new Date().toISOString(),
+      params: cloneParams(params) as unknown as Record<string, unknown>
+    });
+    userPresets = list;
+    newPresetName = '';
+    notify(`已保存预设「${name}」`);
+  }
+
+  function applyUserPreset(up: UserPreset) {
+    pushHistory();
+    params = { ...defaultProcessing, ...(up.params as unknown as Partial<ProcessingParameters>) };
+    preset = up.id;
+    apscMode = 'custom';
+    notify(`已套用预设「${up.name}」`);
+  }
+
+  async function removeUserPreset(id: string) {
+    userPresets = await backend.deleteUserPreset(id);
+  }
+
+  async function autoGenerateDbe() {
+    if (!asset || generatingDbe || !backend.desktop) return;
+    generatingDbe = true;
+    try {
+      const pts = await backend.generateDbeSamples(asset, skyFraction, 7, 5, params.useRawLinear);
+      params.dbeSamples = pts;
+      params.dbeEnabled = true;
+      editingDbe = true;
+      notify(`已生成 ${pts.length} 个避星采样点，点击「重新降噪」应用 DBE`);
+    } catch (cause) {
+      error = String(cause);
+    } finally {
+      generatingDbe = false;
+    }
+  }
+
+  function onDbeOverlayClick(e: MouseEvent) {
+    if (!editingDbe || !asset) return;
+    const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const x = Math.max(0.01, Math.min(0.99, (e.clientX - rect.left) / Math.max(1, rect.width)));
+    const y = Math.max(0.01, Math.min(0.99, (e.clientY - rect.top) / Math.max(1, rect.height)));
+    params.dbeSamples = [...params.dbeSamples, { x, y, radius: 0.018 }];
+    params.dbeEnabled = true;
+  }
+
+  function removeDbePoint(idx: number) {
+    params.dbeSamples = params.dbeSamples.filter((_, i) => i !== idx);
+  }
+
+  function applyCropAspect(ratio: number | null) {
+    if (!asset || ratio === null) {
+      params.cropRect = [0, 0, 1, 1];
+      return;
+    }
+    const cur = asset.width / Math.max(1, asset.height);
+    if (cur > ratio) {
+      const nw = ratio / cur;
+      const pad = (1 - nw) * 0.5;
+      params.cropRect = [pad, 0, 1 - pad, 1];
+    } else {
+      const nh = cur / ratio;
+      const pad = (1 - nh) * 0.5;
+      params.cropRect = [0, pad, 1, 1 - pad];
+    }
+    showCropGuide = true;
+  }
+
+  async function runBatchExport() {
+    if (!backend.desktop || batchExporting || !workspaceAssets.length) return;
+    batchExporting = true;
+    error = '';
+    const jid = crypto.randomUUID();
+    try {
+      const saved = await backend.batchProcessExport(
+        workspaceAssets.map(a => a.id),
+        cloneParams(params),
+        skyFraction,
+        exportFormat,
+        jid
+      );
+      if (saved?.length) notify(`批量处理完成 · 已导出 ${saved.length} 张照片`);
+    } catch (cause) {
+      error = String(cause);
+    } finally {
+      batchExporting = false;
+    }
+  }
+
+  async function exportCollage(layout: 'split' | 'sideBySide') {
+    if (!asset || !backend.desktop) return;
+    try {
+      const saved = await backend.exportComparisonCollage(asset, cloneParams(params), skyFraction, layout);
+      if (saved) notify(`已导出前后对比拼图 (${saved.width}×${saved.height})`);
+    } catch (cause) {
+      error = String(cause);
+    }
+  }
+
   async function runAutoAnalyze(mode: 'stf' | 'neutral') {
     if (!asset || analyzing || !backend.desktop) return;
     analyzing = true;
@@ -502,6 +655,7 @@
       rustPreviewPath = res.previewPath;
       rustDenoisedBasePath = res.denoisedBasePath;
       rustSourcePath = res.sourcePreviewPath ?? '';
+      rustDbeBgPath = res.dbeBackgroundPath ?? '';
       rustPreviewMs = res.elapsedMs;
       rustMetrics = res.metrics;
       usedRawLinear = res.usedRawLinear;
@@ -592,6 +746,7 @@
   }
 
   onMount(() => {
+    void refreshUserPresets();
     if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
       void import('motion').then(({ animate }) =>
         animate('.processing-stage', { opacity: [0, 1], scale: [0.985, 1] }, { duration: 0.35 })
@@ -732,11 +887,34 @@
         {#if rustPreviewPath && !holdOriginal && !toneDirtyAfterDenoise}
           <img
             class="rust-preview-layer"
-            src={backend.assetUrl(rustPreviewPath)}
+            src={backend.assetUrl(showDbeModel && rustDbeBgPath ? rustDbeBgPath : rustPreviewPath)}
             alt="APS-C Rust 无损降噪预览"
             draggable="false"
             style={`clip-path:inset(0 0 0 ${clipLeft}%)`}
           />
+        {/if}
+        {#if editingDbe && asset}
+          <!-- svelte-ignore a11y_click_events_have_key_events -->
+          <!-- svelte-ignore a11y_no_static_element_interactions -->
+          <div class="dbe-overlay" onclick={onDbeOverlayClick} title="左键添加背景采样点，点击圆点移除">
+            {#each params.dbeSamples as pt, i}
+              <button
+                class="dbe-point"
+                style={`left:${pt.x * 100}%;top:${pt.y * 100}%`}
+                title="点击移除该采样点"
+                onclick={ev => { ev.stopPropagation(); removeDbePoint(i); }}
+                aria-label={`移除采样点 ${i + 1}`}
+              ></button>
+            {/each}
+          </div>
+        {/if}
+        {#if showCropGuide && asset}
+          <div class="crop-overlay">
+            <div
+              class="crop-frame"
+              style={`left:${params.cropRect[0] * 100}%;top:${params.cropRect[1] * 100}%;width:${(params.cropRect[2] - params.cropRect[0]) * 100}%;height:${(params.cropRect[3] - params.cropRect[1]) * 100}%`}
+            ></div>
+          </div>
         {/if}
       </div>
 
@@ -930,7 +1108,109 @@
           </button>
         {/each}
       </div>
+      {#if userPresets.length}
+        {#each userPresets as up (up.id)}
+          <div class="user-preset-row">
+            <button class="apply" onclick={() => applyUserPreset(up)}>{up.name}</button>
+            <button class="del" title="删除预设" onclick={() => removeUserPreset(up.id)}><Trash2 size={11}/></button>
+          </div>
+        {/each}
+      {/if}
+      <div class="user-preset-row" style="margin-top:6px">
+        <input
+          type="text"
+          bind:value={newPresetName}
+          placeholder="保存当前为预设…"
+          style="flex:1;padding:4px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.03);color:#e2ebf2;font-size:11px"
+        />
+        <button class="proc-mini-btn" onclick={saveCustomPreset}><Save size={11}/>保存</button>
+      </div>
     </div>
+
+    {#if backend.desktop}
+      <section class="processing-group">
+        <div class="section-title">
+          <span><Aperture size={14}/>交互式光害提取 (DBE)</span>
+          <Switch bind:checked={params.dbeEnabled} size="sm" aria-label="启用 DBE"/>
+        </div>
+        <div class="proc-extra-exports" style="margin-bottom:6px">
+          <button class="proc-mini-btn" disabled={!asset || generatingDbe} onclick={autoGenerateDbe}>
+            {#if generatingDbe}<LoaderCircle class="spin" size={11}/>{/if}自动避星布点
+          </button>
+          <button class="proc-mini-btn" onclick={() => (editingDbe = !editingDbe)}>
+            {editingDbe ? '完成点选' : `编辑点 (${params.dbeSamples.length})`}
+          </button>
+        </div>
+        {#if params.dbeEnabled}
+          <label class="processing-slider compact-slider">
+            <span>扣除强度<b>{Math.round(params.dbeStrength)}%</b></span>
+            <input type="range" min="0" max="100" bind:value={params.dbeStrength}/>
+          </label>
+          <label class="processing-slider compact-slider">
+            <span>背景平滑度<b>{Math.round(params.dbeSmoothing)}%</b></span>
+            <input type="range" min="5" max="100" bind:value={params.dbeSmoothing}/>
+          </label>
+          <div class="segmented-row">
+            <button class:active={params.dbeMode === 'subtract'} onclick={() => (params.dbeMode = 'subtract')}>减法去光害</button>
+            <button class:active={params.dbeMode === 'divide'} onclick={() => (params.dbeMode = 'divide')}>除法平暗角</button>
+          </div>
+          {#if rustDbeBgPath}
+            <div class="toggle-row" style="margin-top:6px;font-size:11px;color:#9eb0be">
+              <span>预览提取的光害模型图</span>
+              <Switch bind:checked={showDbeModel} size="sm"/>
+            </div>
+          {/if}
+        {/if}
+      </section>
+
+      <section class="processing-group">
+        <div class="section-title"><span><Layers3 size={14}/>星点 / 银河分离 (Starless)</span></div>
+        <div class="segmented-row">
+          <button class:active={params.layerView === 'combined'} onclick={() => (params.layerView = 'combined')}>融合视图</button>
+          <button class:active={params.layerView === 'starless'} onclick={() => (params.layerView = 'starless')}>纯无星层</button>
+          <button class:active={params.layerView === 'starsOnly'} onclick={() => (params.layerView = 'starsOnly')}>纯星点层</button>
+        </div>
+        <label class="processing-slider compact-slider" style="margin-top:6px">
+          <span>独立拉亮银河 (不爆星)<b>{Math.round(params.starlessStretch)}</b></span>
+          <input type="range" min="-50" max="100" bind:value={params.starlessStretch}/>
+        </label>
+        <label class="processing-slider compact-slider">
+          <span>星色恢复增强<b>{Math.round(params.starColorBoost)}</b></span>
+          <input type="range" min="-50" max="100" bind:value={params.starColorBoost}/>
+        </label>
+      </section>
+    {/if}
+
+    <section class="processing-group">
+      <div class="section-title"><span><SlidersHorizontal size={14}/>四通道曲线 (Tone Curve)</span></div>
+      <ToneCurveEditor bind:curves={params.curves} onChange={() => { preset = 'custom'; }}/>
+    </section>
+
+    <section class="processing-group">
+      <div class="section-title">
+        <span><Crop size={14}/>暗角校正与裁剪拉直</span>
+        <button class="text-button" style="font-size:10px" onclick={() => (showCropGuide = !showCropGuide)}>{showCropGuide ? '隐藏框' : '裁剪框'}</button>
+      </div>
+      <label class="processing-slider compact-slider">
+        <span>广角暗角补偿<b>{Math.round(params.vignetteAmount)}</b></span>
+        <input type="range" min="-100" max="100" bind:value={params.vignetteAmount}/>
+      </label>
+      <label class="processing-slider compact-slider">
+        <span>暗角过渡中点<b>{Math.round(params.vignetteMidpoint)}%</b></span>
+        <input type="range" min="15" max="90" bind:value={params.vignetteMidpoint}/>
+      </label>
+      <label class="processing-slider compact-slider">
+        <span>地平线旋转拉直<b>{params.rotateDeg.toFixed(1)}°</b></span>
+        <input type="range" min="-15" max="15" step="0.2" bind:value={params.rotateDeg}/>
+      </label>
+      <div class="segmented-row">
+        <button onclick={() => applyCropAspect(null)}>原图</button>
+        <button onclick={() => applyCropAspect(16 / 9)}>16:9</button>
+        <button onclick={() => applyCropAspect(3 / 2)}>3:2</button>
+        <button onclick={() => applyCropAspect(4 / 3)}>4:3</button>
+        <button onclick={() => applyCropAspect(1)}>1:1</button>
+      </div>
+    </section>
 
     {#each toneGroups as group}
       {@const Icon = group.icon}
@@ -974,6 +1254,12 @@
       <Button variant="outline" class="commit-solve-btn" disabled={!asset || committing || exporting || loading} onclick={commitAndSolve}>
         {#if committing}<LoaderCircle class="spin" size={14}/>正在生成后期副本…{:else}<ScanLine size={14}/>生成后期副本并识别星空{/if}
       </Button>
+      <div class="proc-extra-exports">
+        <button class="proc-mini-btn" disabled={!asset} onclick={() => exportCollage('split')}>导出分屏对比图</button>
+        <button class="proc-mini-btn" disabled={batchExporting || workspaceAssets.length < 2} onclick={runBatchExport}>
+          {#if batchExporting}批量中…{:else}批量应用 ({workspaceAssets.length}){/if}
+        </button>
+      </div>
     {/if}
     <span>{asset?.isRaw && params.useRawLinear ? '导出将使用 RAW 16-bit 线性去马赛克' : '原图全分辨率 · Rust 多核渲染导出'}</span>
   </div>

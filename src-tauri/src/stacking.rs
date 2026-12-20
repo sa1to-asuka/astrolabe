@@ -1,18 +1,20 @@
 //! Native Rust astrophotography multi-frame calibration, star alignment, drizzle, and stacking engine.
 use std::{
     collections::{HashMap, HashSet},
+    fs,
     path::Path,
     sync::{Arc, Mutex},
-    time::Instant,
+    time::{Instant, SystemTime, UNIX_EPOCH},
 };
 use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use tauri::{Emitter, Manager, State};
 use uuid::Uuid;
 use crate::{
+    fits,
     imaging::{load_linear_f32, register_generated_asset, LinearImage},
     models::*,
-    runtime::lock_error,
+    runtime::{lock_error, storage},
 };
 
 #[derive(Clone, Deserialize)]
@@ -42,6 +44,64 @@ pub(crate) struct StackRequest {
     pub(crate) use_raw_linear: bool,
     #[serde(default)]
     pub(crate) full_resolution: bool,
+    #[serde(default)]
+    pub(crate) freeze_foreground: bool,
+    #[serde(default)]
+    pub(crate) sky_mask_width: u32,
+    #[serde(default)]
+    pub(crate) sky_mask_height: u32,
+    #[serde(default)]
+    pub(crate) sky_mask: Option<Vec<u8>>,
+    #[serde(default = "default_feather")]
+    pub(crate) mask_feather_px: u32,
+    #[serde(default = "default_trail_decay")]
+    pub(crate) trail_decay: f32,
+    #[serde(default)]
+    pub(crate) reject_streaks: bool,
+    #[serde(default)]
+    pub(crate) master_dark_id: Option<String>,
+    #[serde(default)]
+    pub(crate) master_flat_id: Option<String>,
+    #[serde(default)]
+    pub(crate) master_bias_id: Option<String>,
+}
+
+fn default_feather() -> u32 {
+    14
+}
+fn default_trail_decay() -> f32 {
+    0.94
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SubframeQuality {
+    pub(crate) asset_id: String,
+    pub(crate) name: String,
+    pub(crate) star_count: usize,
+    pub(crate) median_fwhm_px: f32,
+    pub(crate) median_eccentricity: f32,
+    pub(crate) sky_background: f32,
+    pub(crate) sky_noise: f32,
+    pub(crate) score: f32,
+    pub(crate) recommended_keep: bool,
+    pub(crate) reject_reason: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct MasterFrameRecord {
+    pub(crate) id: String,
+    pub(crate) kind: String,
+    pub(crate) name: String,
+    pub(crate) frame_count: usize,
+    pub(crate) width: u32,
+    pub(crate) height: u32,
+    pub(crate) camera_model: Option<String>,
+    pub(crate) iso: Option<u32>,
+    pub(crate) exposure_seconds: Option<f64>,
+    pub(crate) created_at: String,
+    pub(crate) path: String,
 }
 
 fn default_method() -> String {
@@ -830,6 +890,562 @@ fn integrate_pixels(
     }
 }
 
+/// Suppress single-frame transient flashes (airplanes/satellites) by verifying neighbor continuity in t-1 / t+1.
+fn suppress_transient_pixel(
+    warped: &[(Vec<[f32; 3]>, Vec<u8>)],
+    frame_idx: usize,
+    x: usize,
+    y: usize,
+    w: usize,
+    h: usize,
+) -> bool {
+    let n = warped.len();
+    if n < 3 {
+        return false;
+    }
+    let idx = y * w + x;
+    let cur = warped[frame_idx].0[idx];
+    let cur_l = 0.2126 * cur[0] + 0.7152 * cur[1] + 0.0722 * cur[2];
+    if cur_l < 0.08 {
+        return false;
+    }
+    let mut nb_max = 0.0f32;
+    let y0 = y.saturating_sub(2);
+    let y1 = (y + 2).min(h - 1);
+    let x0 = x.saturating_sub(2);
+    let x1 = (x + 2).min(w - 1);
+    for adj in [frame_idx.checked_sub(1), (frame_idx + 1 < n).then_some(frame_idx + 1)]
+        .into_iter()
+        .flatten()
+    {
+        let (px, mask) = &warped[adj];
+        for ny in y0..=y1 {
+            for nx in x0..=x1 {
+                let ni = ny * w + nx;
+                if mask[ni] == 1 {
+                    let p = px[ni];
+                    let l = 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
+                    if l > nb_max {
+                        nb_max = l;
+                    }
+                }
+            }
+        }
+    }
+    cur_l > nb_max * 1.45 + 0.06
+}
+
+fn integrate_maximum_clean(
+    warped: &[(Vec<[f32; 3]>, Vec<u8>)],
+    out_w: u32,
+    out_h: u32,
+) -> LinearImage {
+    let w = out_w as usize;
+    let h = out_h as usize;
+    let mut out = vec![[0.0f32; 3]; w * h];
+    out.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
+        for x in 0..w {
+            let idx = y * w + x;
+            let mut acc = [0.0f32; 3];
+            for fi in 0..warped.len() {
+                if warped[fi].1[idx] == 0 {
+                    continue;
+                }
+                if suppress_transient_pixel(warped, fi, x, y, w, h) {
+                    continue;
+                }
+                let p = warped[fi].0[idx];
+                acc[0] = acc[0].max(p[0]);
+                acc[1] = acc[1].max(p[1]);
+                acc[2] = acc[2].max(p[2]);
+            }
+            row[x] = acc;
+        }
+    });
+    LinearImage {
+        width: out_w,
+        height: out_h,
+        pixels: out,
+    }
+}
+
+fn integrate_comet_trail(
+    warped: &[(Vec<[f32; 3]>, Vec<u8>)],
+    out_w: u32,
+    out_h: u32,
+    decay: f32,
+    reject_streaks: bool,
+) -> LinearImage {
+    let w = out_w as usize;
+    let h = out_h as usize;
+    let mut out = vec![[0.0f32; 3]; w * h];
+    out.par_chunks_mut(w).enumerate().for_each(|(y, row)| {
+        for x in 0..w {
+            let idx = y * w + x;
+            let mut acc = [0.0f32; 3];
+            for fi in 0..warped.len() {
+                acc[0] *= decay;
+                acc[1] *= decay;
+                acc[2] *= decay;
+                if warped[fi].1[idx] == 0 {
+                    continue;
+                }
+                if reject_streaks && suppress_transient_pixel(warped, fi, x, y, w, h) {
+                    continue;
+                }
+                let p = warped[fi].0[idx];
+                acc[0] = acc[0].max(p[0]);
+                acc[1] = acc[1].max(p[1]);
+                acc[2] = acc[2].max(p[2]);
+            }
+            row[x] = acc;
+        }
+    });
+    LinearImage {
+        width: out_w,
+        height: out_h,
+        pixels: out,
+    }
+}
+
+fn box_blur_1d_f32(src: &[f32], w: usize, h: usize, radius: usize) -> Vec<f32> {
+    if radius == 0 || w == 0 || h == 0 {
+        return src.to_vec();
+    }
+    let mut tmp = vec![0.0f32; w * h];
+    tmp.par_chunks_mut(w).enumerate().for_each(|(y, dst)| {
+        let row = &src[y * w..(y + 1) * w];
+        let mut prefix = vec![0.0f32; w + 1];
+        for x in 0..w {
+            prefix[x + 1] = prefix[x] + row[x];
+        }
+        for x in 0..w {
+            let x0 = x.saturating_sub(radius);
+            let x1 = (x + radius + 1).min(w);
+            dst[x] = (prefix[x1] - prefix[x0]) / (x1 - x0) as f32;
+        }
+    });
+    let mut out = vec![0.0f32; w * h];
+    out.par_chunks_mut(w).enumerate().for_each(|(y, dst)| {
+        let y0 = y.saturating_sub(radius);
+        let y1 = (y + radius + 1).min(h);
+        let inv = 1.0 / (y1 - y0) as f32;
+        for x in 0..w {
+            let mut sum = 0.0f32;
+            for yy in y0..y1 {
+                sum += tmp[yy * w + x];
+            }
+            dst[x] = sum * inv;
+        }
+    });
+    out
+}
+
+fn build_feathered_sky_mask(
+    mask: Option<&[u8]>,
+    mw: u32,
+    mh: u32,
+    sky_fraction: f64,
+    out_w: u32,
+    out_h: u32,
+    feather_px: u32,
+) -> Vec<f32> {
+    let dw = out_w as usize;
+    let dh = out_h as usize;
+    let mut full = vec![0.0f32; dw * dh];
+
+    if let (Some(bytes), true) = (mask, mw > 1 && mh > 1) {
+        let sw = mw as usize;
+        let sh = mh as usize;
+        if bytes.len() >= sw * sh {
+            full.par_chunks_mut(dw).enumerate().for_each(|(y, row)| {
+                let sy = (y as f32 + 0.5) * (sh as f32) / (dh as f32) - 0.5;
+                let y0 = sy.floor().clamp(0.0, (sh - 1) as f32) as usize;
+                let y1 = (y0 + 1).min(sh - 1);
+                let fy = (sy - y0 as f32).clamp(0.0, 1.0);
+                for x in 0..dw {
+                    let sx = (x as f32 + 0.5) * (sw as f32) / (dw as f32) - 0.5;
+                    let x0 = sx.floor().clamp(0.0, (sw - 1) as f32) as usize;
+                    let x1 = (x0 + 1).min(sw - 1);
+                    let fx = (sx - x0 as f32).clamp(0.0, 1.0);
+                    let v00 = bytes[y0 * sw + x0] as f32 / 255.0;
+                    let v10 = bytes[y0 * sw + x1] as f32 / 255.0;
+                    let v01 = bytes[y1 * sw + x0] as f32 / 255.0;
+                    let v11 = bytes[y1 * sw + x1] as f32 / 255.0;
+                    let top = v00 * (1.0 - fx) + v10 * fx;
+                    let bot = v01 * (1.0 - fx) + v11 * fx;
+                    row[x] = (top * (1.0 - fy) + bot * fy).clamp(0.0, 1.0);
+                }
+            });
+        }
+    } else {
+        let cut = ((dh as f64) * sky_fraction.clamp(0.15, 0.98)).round() as usize;
+        full.par_chunks_mut(dw).enumerate().for_each(|(y, row)| {
+            let v = if y < cut { 1.0f32 } else { 0.0f32 };
+            row.fill(v);
+        });
+    }
+
+    if feather_px > 0 {
+        let r = feather_px as usize;
+        let pass1 = box_blur_1d_f32(&full, dw, dh, r);
+        box_blur_1d_f32(&pass1, dw, dh, (r / 2).max(1))
+    } else {
+        full
+    }
+}
+
+fn blend_sky_and_foreground(sky: &LinearImage, fg: &LinearImage, alpha: &[f32]) -> LinearImage {
+    let pixels = sky
+        .pixels
+        .par_iter()
+        .zip(fg.pixels.par_iter())
+        .zip(alpha.par_iter())
+        .map(|((s, f), &a)| {
+            let a = a.clamp(0.0, 1.0);
+            let b = 1.0 - a;
+            [
+                s[0] * a + f[0] * b,
+                s[1] * a + f[1] * b,
+                s[2] * a + f[2] * b,
+            ]
+        })
+        .collect();
+    LinearImage {
+        width: sky.width,
+        height: sky.height,
+        pixels,
+    }
+}
+
+fn resample_linear_exact(img: &LinearImage, target_w: u32, target_h: u32) -> LinearImage {
+    if img.width == target_w && img.height == target_h {
+        return img.clone();
+    }
+    let sw = img.width as usize;
+    let sh = img.height as usize;
+    let dw = target_w as usize;
+    let dh = target_h as usize;
+    let mut pixels = vec![[0.0f32; 3]; dw * dh];
+    pixels.par_chunks_mut(dw).enumerate().for_each(|(y, row)| {
+        let sy = (y as f32 + 0.5) * (sh as f32) / (dh as f32) - 0.5;
+        let y0 = sy.floor().clamp(0.0, (sh - 1) as f32) as usize;
+        let y1 = (y0 + 1).min(sh - 1);
+        let fy = (sy - y0 as f32).clamp(0.0, 1.0);
+        for x in 0..dw {
+            let sx = (x as f32 + 0.5) * (sw as f32) / (dw as f32) - 0.5;
+            let x0 = sx.floor().clamp(0.0, (sw - 1) as f32) as usize;
+            let x1 = (x0 + 1).min(sw - 1);
+            let fx = (sx - x0 as f32).clamp(0.0, 1.0);
+            let p00 = img.pixels[y0 * sw + x0];
+            let p10 = img.pixels[y0 * sw + x1];
+            let p01 = img.pixels[y1 * sw + x0];
+            let p11 = img.pixels[y1 * sw + x1];
+            let mut out = [0.0f32; 3];
+            for c in 0..3 {
+                let top = p00[c] * (1.0 - fx) + p10[c] * fx;
+                let bot = p01[c] * (1.0 - fx) + p11[c] * fx;
+                out[c] = top * (1.0 - fy) + bot * fy;
+            }
+            row[x] = out;
+        }
+    });
+    LinearImage {
+        width: target_w,
+        height: target_h,
+        pixels,
+    }
+}
+
+fn masters_dir(app: &tauri::AppHandle) -> Result<std::path::PathBuf, String> {
+    let dir = storage(app)?.join("masters");
+    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir)
+}
+
+fn load_masters_index(dir: &Path) -> Vec<MasterFrameRecord> {
+    let idx = dir.join("masters_index.json");
+    fs::read(&idx)
+        .ok()
+        .and_then(|b| serde_json::from_slice::<Vec<MasterFrameRecord>>(&b).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|r| Path::new(&r.path).is_file())
+        .collect()
+}
+
+fn save_masters_index(dir: &Path, items: &[MasterFrameRecord]) -> Result<(), String> {
+    let data = serde_json::to_vec_pretty(items).map_err(|e| e.to_string())?;
+    fs::write(dir.join("masters_index.json"), data).map_err(|e| format!("保存主校准帧索引失败：{e}"))
+}
+
+fn load_master_by_id(
+    app: &tauri::AppHandle,
+    id: &str,
+    ref_w: u32,
+    ref_h: u32,
+) -> Result<Option<LinearImage>, String> {
+    let dir = masters_dir(app)?;
+    let list = load_masters_index(&dir);
+    let Some(rec) = list.into_iter().find(|r| r.id == id) else {
+        return Err(format!("找不到主校准帧 {id}"));
+    };
+    let (img, _) = fits::read_fits_linear(Path::new(&rec.path))?;
+    Ok(Some(resample_linear_exact(&img, ref_w, ref_h)))
+}
+
+fn measure_frame_metrics(img: &LinearImage, sky_fraction: f64) -> (usize, f32, f32, f32, f32) {
+    let w = img.width as usize;
+    let h = img.height as usize;
+    let sky_h = ((h as f64) * sky_fraction.clamp(0.3, 1.0)).round() as usize;
+    let sky_h = sky_h.min(h).max(16);
+    let lum: Vec<f32> = img
+        .pixels
+        .par_iter()
+        .map(|p| 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2])
+        .collect();
+    let step_x = (w / 32).max(1);
+    let step_y = (sky_h / 32).max(1);
+    let mut bg_samples = Vec::with_capacity(1024);
+    for y in (2..sky_h.saturating_sub(2)).step_by(step_y) {
+        for x in (2..w.saturating_sub(2)).step_by(step_x) {
+            bg_samples.push(lum[y * w + x]);
+        }
+    }
+    let bg = median_f32_inplace(&mut bg_samples);
+    let mut devs: Vec<f32> = bg_samples.iter().map(|&v| (v - bg).abs()).collect();
+    let sigma = (1.4826 * median_f32_inplace(&mut devs)).max(1e-5);
+
+    let stars = detect_stars(img, sky_fraction);
+    let mut fwhms = Vec::with_capacity(stars.len().min(120));
+    let mut eccs = Vec::with_capacity(stars.len().min(120));
+    for star in stars.iter().take(120) {
+        let cx = star.x.round() as isize;
+        let cy = star.y.round() as isize;
+        if cx < 4 || cy < 4 || cx >= w as isize - 4 || cy >= h as isize - 4 {
+            continue;
+        }
+        let mut sw = 0.0f64;
+        let mut mxx = 0.0f64;
+        let mut myy = 0.0f64;
+        let mut mxy = 0.0f64;
+        for dy in -3isize..=3 {
+            for dx in -3isize..=3 {
+                let ny = (cy + dy) as usize;
+                let nx = (cx + dx) as usize;
+                let wv = ((lum[ny * w + nx] - bg) as f64).max(0.0);
+                let rx = nx as f64 - star.x;
+                let ry = ny as f64 - star.y;
+                sw += wv;
+                mxx += wv * rx * rx;
+                myy += wv * ry * ry;
+                mxy += wv * rx * ry;
+            }
+        }
+        if sw <= 1e-6 {
+            continue;
+        }
+        mxx /= sw;
+        myy /= sw;
+        mxy /= sw;
+        let tr = 0.5 * (mxx + myy);
+        let diff = 0.5 * (mxx - myy);
+        let disc = (diff * diff + mxy * mxy).sqrt();
+        let l1 = (tr + disc).max(1e-6);
+        let l2 = (tr - disc).max(0.0);
+        let fwhm = 2.3548 * tr.max(1e-4).sqrt();
+        let ecc = (1.0 - l2 / l1).max(0.0).sqrt();
+        if fwhm.is_finite() && ecc.is_finite() {
+            fwhms.push(fwhm as f32);
+            eccs.push(ecc as f32);
+        }
+    }
+    let med_fwhm = if fwhms.is_empty() { 9.9 } else { median_f32_inplace(&mut fwhms) };
+    let med_ecc = if eccs.is_empty() { 0.85 } else { median_f32_inplace(&mut eccs) };
+    (stars.len(), med_fwhm, med_ecc, bg, sigma)
+}
+
+fn score_subframe_batch(raw: &[(String, String, usize, f32, f32, f32, f32)]) -> Vec<SubframeQuality> {
+    if raw.is_empty() {
+        return Vec::new();
+    }
+    let mut stars_v: Vec<f32> = raw.iter().map(|r| r.2 as f32).collect();
+    let mut fwhm_v: Vec<f32> = raw.iter().map(|r| r.3).collect();
+    let mut bg_v: Vec<f32> = raw.iter().map(|r| r.5).collect();
+    let med_stars = median_f32_inplace(&mut stars_v).max(1.0);
+    let med_fwhm = median_f32_inplace(&mut fwhm_v).max(0.8);
+    let med_bg = median_f32_inplace(&mut bg_v).max(0.01);
+
+    raw.iter()
+        .map(|(id, name, star_count, fwhm, ecc, bg, noise)| {
+            let star_ratio = (*star_count as f32 / med_stars).clamp(0.0, 1.25) / 1.25;
+            let fwhm_ratio = (med_fwhm / fwhm.max(0.5)).clamp(0.2, 1.25) / 1.25;
+            let round_score = (1.0 - (*ecc / 0.85).clamp(0.0, 1.0)).powf(0.8);
+            let bg_penalty = ((*bg - med_bg).max(0.0) / (med_bg * 0.8 + 0.06)).clamp(0.0, 1.0);
+            let bg_score = 1.0 - bg_penalty;
+            let score = ((star_ratio * 35.0 + fwhm_ratio * 30.0 + round_score * 25.0 + bg_score * 10.0)
+                .clamp(0.0, 100.0)
+                * 10.0)
+                .round()
+                / 10.0;
+
+            let reject_reason = if *star_count < (med_stars * 0.35).round().max(6.0) as usize {
+                Some("有效星点过少（可能过云/遮挡）".into())
+            } else if *ecc > 0.58 {
+                Some(format!("星点明显拖线 (圆度 {:.2})", ecc))
+            } else if *fwhm > med_fwhm * 1.65 && *fwhm > 3.2 {
+                Some(format!("对焦偏虚 (FWHM {:.1}px)", fwhm))
+            } else if *bg > med_bg * 1.8 + 0.08 {
+                Some("天光背景过亮/受干扰".into())
+            } else {
+                None
+            };
+            let recommended_keep = reject_reason.is_none() && score >= 45.0;
+            SubframeQuality {
+                asset_id: id.clone(),
+                name: name.clone(),
+                star_count: *star_count,
+                median_fwhm_px: (*fwhm * 100.0).round() / 100.0,
+                median_eccentricity: (*ecc * 100.0).round() / 100.0,
+                sky_background: *bg,
+                sky_noise: *noise,
+                score,
+                recommended_keep,
+                reject_reason,
+            }
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub(crate) async fn analyze_subframes(
+    state: State<'_, Workspace>,
+    asset_ids: Vec<String>,
+    sky_fraction: Option<f64>,
+) -> Result<Vec<SubframeQuality>, String> {
+    let assets: Vec<ImageAsset> = {
+        let map = state.assets.lock().map_err(|_| lock_error())?;
+        asset_ids
+            .iter()
+            .filter_map(|id| map.get(id).cloned())
+            .collect()
+    };
+    let sky = sky_fraction.unwrap_or(1.0);
+    tauri::async_runtime::spawn_blocking(move || {
+        let raw: Vec<(String, String, usize, f32, f32, f32, f32)> = assets
+            .par_iter()
+            .filter_map(|asset| {
+                let path = Path::new(&asset.preview_path);
+                let src = if path.is_file() {
+                    path
+                } else {
+                    Path::new(&asset.original_path)
+                };
+                let (lin, _) = load_linear_f32(src, Some(1400), false).ok()?;
+                let (stars, fwhm, ecc, bg, noise) = measure_frame_metrics(&lin, sky);
+                Some((asset.id.clone(), asset.name.clone(), stars, fwhm, ecc, bg, noise))
+            })
+            .collect();
+        Ok(score_subframe_batch(&raw))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub(crate) fn list_master_frames(app: tauri::AppHandle) -> Result<Vec<MasterFrameRecord>, String> {
+    let dir = masters_dir(&app)?;
+    Ok(load_masters_index(&dir))
+}
+
+#[tauri::command]
+pub(crate) async fn save_master_frame(
+    app: tauri::AppHandle,
+    state: State<'_, Workspace>,
+    kind: String,
+    frame_ids: Vec<String>,
+    name: String,
+    use_raw_linear: Option<bool>,
+) -> Result<MasterFrameRecord, String> {
+    if !matches!(kind.as_str(), "dark" | "flat" | "bias") {
+        return Err("无效校准帧类型".into());
+    }
+    if frame_ids.is_empty() {
+        return Err("请至少选择 1 帧校准图".into());
+    }
+    let frames: Vec<ImageAsset> = {
+        let map = state.assets.lock().map_err(|_| lock_error())?;
+        frame_ids
+            .iter()
+            .map(|id| map.get(id).cloned().ok_or_else(|| format!("找不到帧 {id}")))
+            .collect::<Result<Vec<_>, _>>()?
+    };
+    let raw_lin = use_raw_linear.unwrap_or(true);
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let (first, _) = load_linear_f32(Path::new(&frames[0].original_path), Some(2400), raw_lin)?;
+        let (rw, rh) = (first.width, first.height);
+        let mut all = vec![first];
+        for f in frames.iter().skip(1) {
+            let (img, _) = load_linear_f32(Path::new(&f.original_path), Some(2400), raw_lin)?;
+            all.push(resample_linear_exact(&img, rw, rh));
+        }
+        let mut master = median_stack_frames(&all, rw, rh);
+        if kind == "flat" {
+            let full_valid = vec![1u8; master.pixels.len()];
+            let med = estimate_channel_medians(&master.pixels, &full_valid, rw as usize, rh as usize);
+            master.pixels.par_iter_mut().for_each(|p| {
+                for c in 0..3 {
+                    p[c] = (p[c] / med[c].max(1e-4)).max(0.05);
+                }
+            });
+        }
+        let dir = masters_dir(&handle)?;
+        let id = format!("master-{kind}-{}", &Uuid::new_v4().simple().to_string()[..10]);
+        let path = dir.join(format!("{id}.fits"));
+        fits::write_fits_f32(&path, &master, Some(&frames[0].camera), None, false)?;
+        let ts = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
+        let rec = MasterFrameRecord {
+            id,
+            kind,
+            name: if name.trim().is_empty() {
+                format!("Master ({} 帧)", frames.len())
+            } else {
+                name.trim().to_owned()
+            },
+            frame_count: frames.len(),
+            width: rw,
+            height: rh,
+            camera_model: frames[0].camera.model.clone(),
+            iso: frames[0].camera.iso,
+            exposure_seconds: frames[0].camera.exposure_seconds,
+            created_at: format!("{ts}"),
+            path: path.to_string_lossy().into_owned(),
+        };
+        let mut list = load_masters_index(&dir);
+        list.push(rec.clone());
+        save_masters_index(&dir, &list)?;
+        Ok(rec)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+pub(crate) fn delete_master_frame(app: tauri::AppHandle, id: String) -> Result<Vec<MasterFrameRecord>, String> {
+    let dir = masters_dir(&app)?;
+    let mut list = load_masters_index(&dir);
+    if let Some(pos) = list.iter().position(|r| r.id == id) {
+        let removed = list.remove(pos);
+        let _ = fs::remove_file(removed.path);
+        save_masters_index(&dir, &list)?;
+    }
+    Ok(list)
+}
+
 fn calibrate_light(
     light: &mut LinearImage,
     bias: Option<&LinearImage>,
@@ -910,8 +1526,11 @@ fn run_stacking(
         load_linear_f32(Path::new(&lights[0].original_path), max_edge, req.use_raw_linear)?;
     let (rw, rh) = (ref_img.width, ref_img.height);
 
-    // Master calibration frames
-    let master_bias = if !biases.is_empty() {
+    // Master calibration frames (prefer saved master FITS if provided)
+    let master_bias = if let Some(mid) = req.master_bias_id.as_deref().filter(|s| !s.is_empty()) {
+        emit_stack(&app, &req.job_id, "calibrating", "正在载入主偏置帧 (Master Bias)…", 8, 0, total, start);
+        load_master_by_id(&app, mid, rw, rh)?
+    } else if !biases.is_empty() {
         emit_stack(&app, &req.job_id, "calibrating", "正在合成主偏置场 (Master Bias)…", 8, 0, total, start);
         build_master_calibration(&biases, max_edge, req.use_raw_linear, rw, rh, "偏置场")?
     } else {
@@ -919,43 +1538,53 @@ fn run_stacking(
     };
     check_cancelled(&workspace.cancelled, &req.job_id)?;
 
-    let mut master_dark = if !darks.is_empty() {
+    let mut master_dark = if let Some(mid) = req.master_dark_id.as_deref().filter(|s| !s.is_empty()) {
+        emit_stack(&app, &req.job_id, "calibrating", "正在载入主暗场帧 (Master Dark)…", 12, 0, total, start);
+        load_master_by_id(&app, mid, rw, rh)?
+    } else if !darks.is_empty() {
         emit_stack(&app, &req.job_id, "calibrating", "正在合成主暗场 (Master Dark)…", 12, 0, total, start);
         build_master_calibration(&darks, max_edge, req.use_raw_linear, rw, rh, "暗场")?
     } else {
         None
     };
-    if let (Some(dark), Some(bias)) = (master_dark.as_mut(), master_bias.as_ref()) {
-        dark.pixels.par_iter_mut().enumerate().for_each(|(i, p)| {
-            for c in 0..3 {
-                p[c] = (p[c] - bias.pixels[i][c]).max(0.0);
-            }
-        });
+    if req.master_dark_id.as_deref().is_none_or(str::is_empty) {
+        if let (Some(dark), Some(bias)) = (master_dark.as_mut(), master_bias.as_ref()) {
+            dark.pixels.par_iter_mut().enumerate().for_each(|(i, p)| {
+                for c in 0..3 {
+                    p[c] = (p[c] - bias.pixels[i][c]).max(0.0);
+                }
+            });
+        }
     }
     check_cancelled(&workspace.cancelled, &req.job_id)?;
 
-    let mut master_flat = if !flats.is_empty() {
+    let mut master_flat = if let Some(mid) = req.master_flat_id.as_deref().filter(|s| !s.is_empty()) {
+        emit_stack(&app, &req.job_id, "calibrating", "正在载入主平场帧 (Master Flat)…", 16, 0, total, start);
+        load_master_by_id(&app, mid, rw, rh)?
+    } else if !flats.is_empty() {
         emit_stack(&app, &req.job_id, "calibrating", "正在合成主平场并归一化 (Master Flat)…", 16, 0, total, start);
         build_master_calibration(&flats, max_edge, req.use_raw_linear, rw, rh, "平场")?
     } else {
         None
     };
     if let Some(flat) = master_flat.as_mut() {
-        if let Some(bias) = master_bias.as_ref() {
-            flat.pixels.par_iter_mut().enumerate().for_each(|(i, p)| {
+        if req.master_flat_id.as_deref().is_none_or(str::is_empty) {
+            if let Some(bias) = master_bias.as_ref() {
+                flat.pixels.par_iter_mut().enumerate().for_each(|(i, p)| {
+                    for c in 0..3 {
+                        p[c] = (p[c] - bias.pixels[i][c]).max(0.0);
+                    }
+                });
+            }
+            let full_valid = vec![1u8; flat.pixels.len()];
+            let med = estimate_channel_medians(&flat.pixels, &full_valid, rw as usize, rh as usize);
+            flat.pixels.par_iter_mut().for_each(|p| {
                 for c in 0..3 {
-                    p[c] = (p[c] - bias.pixels[i][c]).max(0.0);
+                    let norm = med[c].max(1e-4);
+                    p[c] = (p[c] / norm).max(0.05);
                 }
             });
         }
-        let full_valid = vec![1u8; flat.pixels.len()];
-        let med = estimate_channel_medians(&flat.pixels, &full_valid, rw as usize, rh as usize);
-        flat.pixels.par_iter_mut().for_each(|p| {
-            for c in 0..3 {
-                let norm = med[c].max(1e-4);
-                p[c] = (p[c] / norm).max(0.05);
-            }
-        });
     }
 
     calibrate_light(
@@ -1132,15 +1761,73 @@ fn run_stacking(
         total,
         start,
     );
-    let stacked = integrate_pixels(
-        &warped_frames,
-        out_w,
-        out_h,
-        &req.method,
-        sigma_low,
-        sigma_high,
-    );
+    let mut stacked = match req.method.as_str() {
+        "cometTrail" => integrate_comet_trail(
+            &warped_frames,
+            out_w,
+            out_h,
+            req.trail_decay.clamp(0.75, 0.995),
+            req.reject_streaks,
+        ),
+        "maximum" if req.reject_streaks => integrate_maximum_clean(&warped_frames, out_w, out_h),
+        _ => integrate_pixels(
+            &warped_frames,
+            out_w,
+            out_h,
+            &req.method,
+            sigma_low,
+            sigma_high,
+        ),
+    };
     drop(warped_frames);
+
+    // Optional Sequator-style foreground freeze dual stack
+    if req.freeze_foreground && req.align_stars && req.method != "maximum" && req.method != "cometTrail" {
+        emit_stack(
+            &app,
+            &req.job_id,
+            "blending",
+            "正在合成静止地景降噪层并羽化融合…",
+            90,
+            total,
+            total,
+            start,
+        );
+        let fg_method = if accepted_count >= 5 { "winsorized" } else { "median" };
+        let mut fg_raw = Vec::with_capacity(accepted_count);
+        for (idx, light) in lights.iter().enumerate() {
+            let is_acc = reports.get(idx).is_some_and(|r| r.accepted);
+            if !is_acc {
+                continue;
+            }
+            let (mut fi, _) = load_linear_f32(Path::new(&light.original_path), max_edge, req.use_raw_linear)?;
+            if fi.width == rw && fi.height == rh {
+                calibrate_light(&mut fi, master_bias.as_ref(), master_dark.as_ref(), master_flat.as_ref());
+                let (wpx, wmask) = warp_frame(
+                    &fi,
+                    Transform2D::identity(),
+                    out_w,
+                    out_h,
+                    drizzle_scale,
+                    req.drizzle_2x && drizzle_scale > 1.05,
+                );
+                fg_raw.push((wpx, wmask));
+            }
+        }
+        if fg_raw.len() >= 2 {
+            let fg_stack = integrate_pixels(&fg_raw, out_w, out_h, fg_method, sigma_low, sigma_high);
+            let alpha = build_feathered_sky_mask(
+                req.sky_mask.as_deref(),
+                req.sky_mask_width,
+                req.sky_mask_height,
+                req.sky_fraction,
+                out_w,
+                out_h,
+                req.mask_feather_px.clamp(0, 64),
+            );
+            stacked = blend_sky_and_foreground(&stacked, &fg_stack, &alpha);
+        }
+    }
 
     check_cancelled(&workspace.cancelled, &req.job_id)?;
     emit_stack(
@@ -1330,5 +2017,68 @@ mod tests {
         let flat = LinearImage { width: 4, height: 4, pixels: vec![[0.8, 0.8, 0.8]; 16] };
         calibrate_light(&mut light, Some(&bias), Some(&dark), Some(&flat));
         assert!((light.pixels[0][0] - 0.5).abs() < 1e-5);
+    }
+
+    #[test]
+    fn subframe_analyzer_detects_trailing_and_defocus() {
+        let stars: Vec<(f64, f64, f64)> = (0..18)
+            .map(|i| (20.0 + ((i * 37) % 160) as f64, 16.0 + ((i * 53) % 110) as f64, 0.7))
+            .collect();
+        let sharp = synthetic_starfield(200, 140, &stars, (0.0, 0.0), 0.0);
+        let mut trailed = sharp.clone();
+        for y in 0..140usize {
+            for x in 3..197usize {
+                let mut sum = [0.0f32; 3];
+                for dx in -3isize..=3 {
+                    let p = sharp.pixels[y * 200 + (x as isize + dx) as usize];
+                    sum[0] += p[0];
+                    sum[1] += p[1];
+                    sum[2] += p[2];
+                }
+                trailed.pixels[y * 200 + x] = [sum[0] / 3.0, sum[1] / 3.0, sum[2] / 3.0];
+            }
+        }
+        let m1 = measure_frame_metrics(&sharp, 1.0);
+        let m2 = measure_frame_metrics(&trailed, 1.0);
+        assert!(m2.2 > m1.2 + 0.25, "trailed ecc {} should exceed sharp {}", m2.2, m1.2);
+        let scored = score_subframe_batch(&[
+            ("1".into(), "sharp1".into(), m1.0, m1.1, m1.2, m1.3, m1.4),
+            ("2".into(), "sharp2".into(), m1.0, m1.1, m1.2, m1.3, m1.4),
+            ("3".into(), "trailed".into(), m2.0, m2.1, m2.2, m2.3, m2.4),
+        ]);
+        assert!(scored[0].score > scored[2].score);
+        assert!(!scored[2].recommended_keep);
+    }
+
+    #[test]
+    fn freeze_foreground_keeps_static_landscape_sharp() {
+        let w = 24u32;
+        let h = 24u32;
+        let sky = LinearImage { width: w, height: h, pixels: vec![[0.1, 0.2, 0.4]; (w * h) as usize] };
+        let fg = LinearImage { width: w, height: h, pixels: vec![[0.8, 0.6, 0.2]; (w * h) as usize] };
+        let alpha = build_feathered_sky_mask(None, 0, 0, 0.5, w, h, 2);
+        let out = blend_sky_and_foreground(&sky, &fg, &alpha);
+        assert!((out.pixels[2 * 24 + 12][2] - 0.4).abs() < 0.02);
+        assert!((out.pixels[21 * 24 + 12][0] - 0.8).abs() < 0.02);
+    }
+
+    #[test]
+    fn comet_trail_fades_and_rejects_transient_streak() {
+        let w = 24usize;
+        let h = 24usize;
+        let mut frames = Vec::new();
+        for f in 0..5 {
+            let mut px = vec![[0.02f32; 3]; w * h];
+            px[6 * w + (6 + f)] = [0.85, 0.85, 0.85];
+            if f == 2 {
+                px[18 * w + 12] = [0.95, 0.95, 0.95];
+            }
+            frames.push((px, vec![1u8; w * h]));
+        }
+        let out = integrate_comet_trail(&frames, w as u32, h as u32, 0.88, true);
+        let head = out.pixels[6 * w + 10][0];
+        let tail = out.pixels[6 * w + 6][0];
+        assert!(head > 0.8 && tail > 0.4 && head > tail + 0.2, "head={head} tail={tail}");
+        assert!(out.pixels[18 * w + 12][0] < 0.1, "airplane flash leaked: {}", out.pixels[18 * w + 12][0]);
     }
 }

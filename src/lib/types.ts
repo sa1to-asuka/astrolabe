@@ -1,6 +1,7 @@
 /** Versioned document boundary, shared by solving, stacking and future editing tools. */
 export interface ImageAsset {
   id: string; name: string; path: string; previewPath: string; thumbPath?: string;
+  originalPath?: string;
   width: number; height: number; bytes: number;
   isRaw?: boolean; importMs?: number; cacheHit?: boolean;
   camera?: CameraMetadata;
@@ -166,12 +167,40 @@ export interface AnnotationSettings {
   caldwell: boolean;
   melotte: boolean;
   ngcIc: boolean;
+  equatorialGrid: boolean;
+  eclipticEquator: boolean;
+  galacticPlane: boolean;
 }
 export interface AnnotationStyle { color: string; opacity: number; lineWidth: number; fontSize: number }
 export interface AnnotationLayer { id: string; constellationId: string; visible: boolean; labelOffset: PixelPoint }
 /** Future processors operate on linear high-depth buffers, never on an 8-bit viewport preview. */
 export interface ProcessingNode { id: string; kind: 'exposure' | 'curves' | 'whiteBalance' | 'saturation'; enabled: boolean; parameters: Record<string, number | number[]> }
-export type StackMethod = 'winsorized' | 'sigmaClip' | 'median' | 'mean' | 'maximum';
+export type StackMethod = 'winsorized' | 'sigmaClip' | 'median' | 'mean' | 'maximum' | 'cometTrail';
+export interface SubframeQuality {
+  assetId: string;
+  name: string;
+  starCount: number;
+  medianFwhmPx: number;
+  medianEccentricity: number;
+  skyBackground: number;
+  skyNoise: number;
+  score: number;
+  recommendedKeep: boolean;
+  rejectReason?: string | null;
+}
+export interface MasterFrameRecord {
+  id: string;
+  kind: 'dark' | 'flat' | 'bias';
+  name: string;
+  frameCount: number;
+  width: number;
+  height: number;
+  cameraModel?: string | null;
+  iso?: number | null;
+  exposureSeconds?: number | null;
+  createdAt: string;
+  path: string;
+}
 export interface StackRequest {
   jobId: string;
   lightIds: string[];
@@ -186,6 +215,16 @@ export interface StackRequest {
   skyFraction: number;
   useRawLinear: boolean;
   fullResolution: boolean;
+  freezeForeground?: boolean;
+  skyMaskWidth?: number;
+  skyMaskHeight?: number;
+  skyMask?: number[];
+  maskFeatherPx?: number;
+  trailDecay?: number;
+  rejectStreaks?: boolean;
+  masterDarkId?: string | null;
+  masterFlatId?: string | null;
+  masterBiasId?: string | null;
 }
 export interface FrameAlignmentReport {
   assetId: string;
@@ -240,10 +279,22 @@ export interface DenoiseProgressEvent {
   progress: number;
   elapsedMs: number;
 }
+export interface DbeSample {
+  x: number;
+  y: number;
+  radius?: number;
+}
+export interface ToneCurves {
+  master: [number, number][];
+  r: [number, number][];
+  g: [number, number][];
+  b: [number, number][];
+}
 export interface ProcessPreviewResult {
   previewPath: string;
   denoisedBasePath: string;
   sourcePreviewPath?: string;
+  dbeBackgroundPath?: string;
   width: number;
   height: number;
   histogram: [number[], number[], number[]];
@@ -258,6 +309,78 @@ export interface ExportProcessedResult {
   format: string;
   bytes: number;
   elapsedMs: number;
+}
+export interface FolderScanResult {
+  paths: string[];
+  totalFound: number;
+  pairedSkipped: number;
+}
+export interface CacheBucket {
+  scope: string;
+  label: string;
+  files: number;
+  bytes: number;
+}
+export interface CacheStats {
+  totalBytes: number;
+  totalFiles: number;
+  buckets: CacheBucket[];
+}
+export interface UserPreset {
+  id: string;
+  name: string;
+  description: string;
+  createdAt: string;
+  params: Record<string, unknown>;
+}
+export interface CustomSkyPin {
+  id: string;
+  x: number;
+  y: number;
+  ra?: number;
+  dec?: number;
+  text: string;
+  color?: string;
+}
+export interface PosterFrameOptions {
+  enabled: boolean;
+  theme: 'dark' | 'light';
+  title: string;
+  location: string;
+  author: string;
+  showExif: boolean;
+  showFov: boolean;
+}
+export interface ImportedFolder {
+  path: string;
+  recursive: boolean;
+  preferRawOverJpg: boolean;
+}
+export interface UpdateInfo {
+  currentVersion: string;
+  latestVersion: string;
+  hasUpdate: boolean;
+  releaseName: string;
+  releaseNotes: string;
+  releaseUrl: string;
+  publishedAt: string;
+  appMode: 'installed' | 'portable' | 'dev';
+  recommendedAssetName?: string | null;
+  recommendedDownloadUrl?: string | null;
+  recommendedSize?: number | null;
+}
+
+export interface WorkspaceSession {
+  schemaVersion: 1;
+  savedAt: string;
+  assetPaths: string[];
+  activePath?: string;
+  solutionsByPath: Record<string, SolveResult>;
+  pinsByPath?: Record<string, CustomSkyPin[]>;
+  annotation?: AnnotationSettings;
+  style?: AnnotationStyle;
+  importedFolders?: ImportedFolder[];
+  excludedPaths?: string[];
 }
 export interface ProjectDocument {
   schemaVersion: 1; asset: ImageAsset; solution: SolveResult | null;
